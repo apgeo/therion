@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - line continuation (`\') followed by an empty line or on the last line
+     of a file
 
 --------------------------------------------------------------------------------
 

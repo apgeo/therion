@@ -437,7 +437,8 @@ char * thinput::read_line()
       continue;
     
     // join backslash ended lines together
-    if (*idxptr == '\\') {
+    // (an empty line or the end of the file ends the continuation)
+    if ((lnlen > 0) && (*idxptr == '\\')) {
       if (mline) {
         this->linebf.append(this->lnbuffer.get(), lnlen - 1);
       }
@@ -445,7 +446,8 @@ char * thinput::read_line()
         this->linebf.assign(this->lnbuffer.get(), lnlen - 1);
         mline = true;
       }
-      continue;
+      if (!this->last_ptr->sh.eof())
+        continue;
     }
     else {
       if (mline)
