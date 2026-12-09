@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a temporary directory that already existed (e.g. the one given by
+     tmp-path in the initialization file) is no longer deleted at exit
 
 --------------------------------------------------------------------------------
 

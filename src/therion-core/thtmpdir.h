@@ -69,6 +69,7 @@ class thtmpdir {
 
   bool exist;  ///< ID whether temp directory exist.  
   bool tried;  ///< ID, if we've tried to create temp directory.  
+  bool created;  ///< ID whether this process created the temp directory.
   bool delete_all;  ///< ID whether to delete temporary directory.
   bool debug;  ///< ID, whether debugging mode is on.  
   std::string name = "."; ///< Name of temp dir.

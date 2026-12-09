@@ -77,6 +77,7 @@ thtmpdir::thtmpdir()
 {
   this->exist = false;
   this->tried = false;
+  this->created = false;
 #ifdef THDEBUG
   this->delete_all = false;
   this->debug = true;
@@ -114,7 +115,8 @@ void thtmpdir::create() try
 #endif
 
   this->tried = true;
-  if (!fs::create_directory(dir_path) && !this->debug) {
+  this->created = fs::create_directory(dir_path);
+  if (!this->created && !this->debug) {
     thwarning("temporary directory already exists");
   }
 
@@ -130,6 +132,10 @@ catch (const std::exception& e)
 void thtmpdir::remove() try
 {
   if (!this->exist || !this->delete_all)
+    return;
+
+  // never delete a directory that existed before (e.g. set by tmp-path)
+  if (!this->created)
     return;
 
   if (!this->tmp_remove_script.empty()) {

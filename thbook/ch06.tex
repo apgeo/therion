@@ -353,11 +353,13 @@ supported initialization commands follow.
 
 * |tmp-path <directory>|
 
-  Path where temporary directory should be created.
+  Directory used for temporary files. Therion creates it and removes it at
+  the end of the run. If it already exists, it is used but not removed.
 
 * |tmp-remove <OS command>|
 
-  System command to delete files from the temporary directory.
+  System command to delete files from the temporary directory. It is not run
+  for a temporary directory which existed before Therion started.
 
 * |tex-env <on/off>|
 
