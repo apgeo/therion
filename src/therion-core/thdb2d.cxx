@@ -150,7 +150,6 @@ bool operator == (const struct thdb2d_udef & u1, const struct thdb2d_udef & u2)
 thdb2d::thdb2d()
 {
   this->db = NULL;
-  this->processed_area_outlines = false;
   this->prj_lid = 0;
   thdb2dprjpr dpr = this->parse_projection("plan");
   this->prj_default = dpr.prj; 
@@ -3419,11 +3418,11 @@ struct area_proc {
 void thdb2d::process_areas_in_projection(thdb2dprj * prj)
 {
 
-  if (this->processed_area_outlines)
+  if (prj->processed_area_outlines)
     return;
 
   this->process_projection(prj);
-  this->processed_area_outlines = true;
+  prj->processed_area_outlines = true;
 
   std::list<area_proc> todo;
 

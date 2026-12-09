@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - areas missing in the second of two shapefile (esri) map exports of
+     different projections
 
 --------------------------------------------------------------------------------
 

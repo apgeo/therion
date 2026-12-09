@@ -119,8 +119,6 @@ class thdb2d {
 
   public:
 
-  bool processed_area_outlines;
-  
   class thdatabase * db;  ///< Our database.
   thdb2dprj_list prj_list;  ///< Set of projections.
   thdb2dprjid_map prjid_map;

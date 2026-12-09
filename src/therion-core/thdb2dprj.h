@@ -76,6 +76,7 @@ class thdb2dprj {
   double pp1,  ///< Projection parameter 1.
     amaxdist;
   bool processed; ///< Check whether projection is processed.
+  bool processed_area_outlines = false; ///< Check whether area outlines are processed.
   
   class thscrap * first_scrap,  ///< First scrap in projection.
     * last_scrap;  ///< Last scrap in projection.
