@@ -1,0 +1,2 @@
+# invalid: a point can not be joined with a scrap
+join p2@test s1@test

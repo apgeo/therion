@@ -1,0 +1,2 @@
+# invalid: only two scraps can be joined
+join s1@test s2@test s1@test
