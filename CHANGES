@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - crash on a join of a scrap with a point or line; it is now reported as
+     an error
 
 --------------------------------------------------------------------------------
 

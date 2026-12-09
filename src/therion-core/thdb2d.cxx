@@ -923,6 +923,16 @@ void thdb2d::process_join_references(thjoin * jptr)
       }
     }    
     
+    if (((otype == TT_POINT_CMD) || (otype == TT_LINE_CMD)) && (citem->prev_item != NULL) &&
+        (citem->prev_item->prev_item == NULL) && (citem->prev_item->object->is(TT_SCRAP_CMD))) {
+      if (citem->name.survey != NULL)
+        throw thexception(fmt::format("{} -- point or line can not follow scrap -- {}@{}", jptr->throw_source(),
+          citem->name.name,citem->name.survey));
+      else
+        throw thexception(fmt::format("{} -- point or line can not follow scrap -- {}", jptr->throw_source(),
+          citem->name.name));
+    }
+
     switch (otype) {
       case TT_SCRAP_CMD:
         prev_item = citem->prev_item;
