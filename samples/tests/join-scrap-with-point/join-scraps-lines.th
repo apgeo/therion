@@ -1,0 +1,2 @@
+# valid: two scraps, followed by two line ends
+join s1@test s2@test l1@test:end l2@test:0

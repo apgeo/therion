@@ -1,0 +1,30 @@
+encoding utf-8
+
+survey test
+
+  centreline
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 10 90 0
+  endcentreline
+
+  scrap s1 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 0 0 station -name 1
+    point 0 100 station -name 2
+    line wall -id l1
+      -10 0
+      -10 100
+    endline
+  endscrap
+
+  scrap s2 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 0 100 station -name 2
+    point 100 100 station -name 3
+    point 50 110 debris -id p2
+    line wall -id l2
+      0 110
+      100 110
+    endline
+  endscrap
+
+endsurvey

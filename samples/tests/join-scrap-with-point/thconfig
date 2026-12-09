@@ -1,0 +1,6 @@
+encoding utf-8
+
+source data.th
+source join-scrap-point.th
+
+export map -projection plan -output map.th2

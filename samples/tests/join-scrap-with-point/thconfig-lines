@@ -1,0 +1,6 @@
+encoding utf-8
+
+source data.th
+source join-scraps-lines.th
+
+export map -projection plan -output map-lines.th2
