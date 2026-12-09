@@ -1,19 +1,23 @@
 encoding utf-8
-##XTHERION## xth_me_area_adjust -51 -28 588 328
+##XTHERION## xth_me_area_adjust -51 -28 589 328
 
 
-##XTHERION## xth_me_image_insert {-126.05 1 1.0} {446.34 {}} sketch.th2.001.gif 0 {}
+##XTHERION## xth_me_image_insert {-161.06 1 1.0} {423.62 {}} sketch.th2.001.gif 0 {}
 scrap s1.test -projection plan -scale [50 2.54 m]
 
   point 2.00 159.48 station -name 1
 
   point 198.85 159.48 station -name 2
 
-  point 395.70 159.48 station -name 3
+  point 396.69 159.48 station -name 3
 
-  point 534.90 298.67 station -name 4
+  point 535.88 298.67 station -name 4
 
   point 198.85 2.00 station -name 5
+
+  point 396.69 159.48 station -name 6
+
+  point 198.85 2.00 station -name 7
 
 endscrap
 

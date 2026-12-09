@@ -141,6 +141,10 @@ therion::warp::point_pair::order_lines( inserter * warper, double x_u, warp_proj
     return;
   }
 
+  // every gap between two lines needs at most one extra line; more than
+  // that means the extra lines cannot be placed (degenerate geometry)
+  size_t extra_max = sz;
+  size_t extra_nr = 0;
   bool repeat = true;
   while ( repeat ) {
     sz = mLines.size();
@@ -168,6 +172,7 @@ therion::warp::point_pair::order_lines( inserter * warper, double x_u, warp_proj
     }
  
     repeat = false; 
+    if ( extra_nr >= extra_max ) break;
     // now check that between any two STATION lines there is a non-STATION line
     for ( size_t i=0; i<sz; ++i) {
       size_t j = (i+1)%sz;
@@ -191,7 +196,6 @@ therion::warp::point_pair::order_lines( inserter * warper, double x_u, warp_proj
         if ( ((p2->u - u) ^ (p1->u -u )) < 0 )
           continue;
       }
-      repeat = true;
       therion::warp::line * l1 = mLines[i];
       therion::warp::line * l2 = mLines[j];
       therion::warp::point_pair * p1 = l1->other_end( this ); // ( this == l1->m_p1 ) ? l1->m_p2 : l1->m_p1;
@@ -213,6 +217,8 @@ therion::warp::point_pair::order_lines( inserter * warper, double x_u, warp_proj
             thvec2 x3 = x + x0;
             thvec2 u3 = u + u0;
             warper->add_extra_line( this, i, x3, u3 );
+            ++extra_nr;
+            repeat = true;
             break;
           }
         }
@@ -289,7 +295,12 @@ therion::warp::point_pair::order_lines( inserter * warper, double x_u, warp_proj
             x3.m_y = x.m_y + ((v2>0.0)? 1.0 : -1.0) * dx;
           }
         }
-        warper->add_extra_line( this, i, x3, u3 );
+        // no extra line if the guess is degenerate (e.g. both lines in the same direction)
+        if ( ! x3.is_nan() && ! u3.is_nan() && (x3 - x).length2() > 0.0 && (u3 - u).length2() > 0.0 ) {
+          warper->add_extra_line( this, i, x3, u3 );
+          ++extra_nr;
+          repeat = true;
+        }
       }
     } // for ( ...; i<sz; ...)
   } // while ( repeat )

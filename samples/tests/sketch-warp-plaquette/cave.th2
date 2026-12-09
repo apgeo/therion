@@ -7,5 +7,7 @@ point 150 150 station -name 2
 point 250 150 station -name 3
 point 320 220 station -name 4
 point 150 70 station -name 5
+point 250 150 station -name 6
+point 150 70 station -name 7
 
 endscrap

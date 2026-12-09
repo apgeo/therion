@@ -79,6 +79,22 @@ therion::warp::plaquette_algo::insert_line(
     if ( mPairs[i]->m_name == to   ) { p2 = mPairs[i].get(); if (p1) break; }
   }
   if ( p1 == NULL || p2 == NULL ) throw thexception("plaquette algorithm error");
+  // points at the same place both in the sketch and in the survey (stations
+  // joined by a zero-length leg) are one point: use the first of them
+  for ( size_t i=0; i<mPairs.size(); ++i ) {
+    if ( (mPairs[i]->x - p1->x).length2() == 0.0 && (mPairs[i]->u - p1->u).length2() == 0.0 ) { p1 = mPairs[i].get(); break; }
+  }
+  for ( size_t i=0; i<mPairs.size(); ++i ) {
+    if ( (mPairs[i]->x - p2->x).length2() == 0.0 && (mPairs[i]->u - p2->u).length2() == 0.0 ) { p2 = mPairs[i].get(); break; }
+  }
+  // a line whose ends coincide in the sketch or in the survey (stations drawn
+  // on one spot, a zero-length leg) has no direction: skip it
+  if ( (p1->x - p2->x).length2() == 0.0 || (p1->u - p2->u).length2() == 0.0 ) return;
+  // a repeated shot gives the same line again: one is enough
+  for ( size_t i=0; i<mLines.size(); ++i ) {
+    if ( ( mLines[i]->m_p1 == p1 && mLines[i]->m_p2 == p2 ) ||
+         ( mLines[i]->m_p1 == p2 && mLines[i]->m_p2 == p1 ) ) return;
+  }
   mLines.push_back(std::make_unique<therion::warp::line>(t, p1, p2));
 }
 

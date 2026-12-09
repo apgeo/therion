@@ -6,8 +6,14 @@ survey test
     data normal from to length compass clino
     1 2 10 90 0
     2 3 10 90 0
-    3 4 10 45 0
+    6 4 10 45 0
     2 5 8 180 0
+    # the same shot measured twice
+    2 3 10.1 90 0
+    # a zero-length leg: 3 and 6 are drawn on one spot
+    3 6 0 0 0
+    # 7 is drawn on the spot of 5, but it is 5 m away
+    5 7 5 180 0
   endcentreline
 
   input cave.th2
