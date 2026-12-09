@@ -464,7 +464,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
       case img_LINE:
         break;
       case img_LABEL:
-        if (sscanf(pimg->label,"%lu",&ss) != 0) {
+        if ((sscanf(pimg->label,"%lu",&ss) == 1) && (ss >= 1) && (ss <= dbp->db1d.station_vec.size())) {
           stp = & (dbp->db1d.station_vec[ss-1]);
           stp->x = imgpt.x + this->origin_x;
           stp->y = imgpt.y + this->origin_y;
