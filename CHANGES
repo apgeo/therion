@@ -1,5 +1,8 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - `sketch-warp plaquette' crashed on every scrap with a sketch (since 6.1.7)
 
 --------------------------------------------------------------------------------
 

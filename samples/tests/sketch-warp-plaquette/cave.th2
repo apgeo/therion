@@ -1,0 +1,11 @@
+encoding utf-8
+
+scrap s1 -projection plan -scale [0 0 100 0 0 0 10 0 m] -sketch sketch.png 0 0
+
+point 50 150 station -name 1
+point 150 150 station -name 2
+point 250 150 station -name 3
+point 320 220 station -name 4
+point 150 70 station -name 5
+
+endscrap

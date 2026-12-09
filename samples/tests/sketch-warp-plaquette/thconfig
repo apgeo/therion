@@ -1,0 +1,17 @@
+# Sketch morphing with `sketch-warp plaquette'.
+#
+# The scrap has a sketch image attached; exporting the map with sketches
+# morphs the image with the plaquette algorithm. sketch.th2 records where the
+# morphed image is placed. The sample fails if therion does not finish.
+
+encoding utf-8
+
+source cave.th
+
+sketch-warp plaquette
+
+layout sketch
+  sketches on
+endlayout
+
+export map -fmt th2 -o sketch.th2 -layout sketch

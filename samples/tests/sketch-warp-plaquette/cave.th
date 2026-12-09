@@ -1,0 +1,15 @@
+encoding utf-8
+
+survey test
+
+  centreline
+    data normal from to length compass clino
+    1 2 10 90 0
+    2 3 10 90 0
+    3 4 10 45 0
+    2 5 8 180 0
+  endcentreline
+
+  input cave.th2
+
+endsurvey

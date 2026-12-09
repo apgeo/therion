@@ -602,7 +602,7 @@ therion::warp::plaquette_algo::map_image( const unsigned char * src, unsigned in
   thvec2 z;
 
   // new way
-  std::vector<warpp_t> pi_storage(static_cast<size_t>(wd) * hd, 0xff);
+  std::vector<warpp_t> pi_storage(static_cast<size_t>(wd) * hd, ~static_cast<warpp_t>(0));
   std::vector<double> pf_storage(static_cast<size_t>(wd) * hd, 0.0);
   warpp_t * pi = pi_storage.data();
   double * pf = pf_storage.data();
