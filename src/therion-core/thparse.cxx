@@ -510,18 +510,20 @@ void thparse_double_dms(int & sv, double & dv, const char * src)
     if (sv == TT_SV_NUMBER) {
       // ok, mame stupne
       if (thparse_mbuff.get_size() > 1) {
+        // minutes and seconds take the sign of the degrees, also of -0
+        const bool negative = std::signbit(dv);
         thparse_double(ssv, dms, thparse_mbuff.get_buffer()[1]);
-        if ((ssv == TT_SV_NUMBER) && (dms >= 0.0) && (dv == double(int(dv)))) {
+        if ((ssv == TT_SV_NUMBER) && (dms >= 0.0) && (dv == std::trunc(dv))) {
           // ok, mame minuty
-          if (dv > 0.0) {
+          if (!negative) {
             dv += dms / 60.0;
           } else {
             dv -= dms / 60.0;
           }
-          if ((dms == double(int(dms))) && (thparse_mbuff.get_size() == 3)) {
+          if ((dms == std::trunc(dms)) && (thparse_mbuff.get_size() == 3)) {
             thparse_double(ssv, dms, thparse_mbuff.get_buffer()[2]);
             if ((ssv == TT_SV_NUMBER) && (dms >= 0.0)) {
-              if (dv > 0.0) {
+              if (!negative) {
                 dv += dms / 3600.0;
               } else {
                 dv -= dms / 3600.0;

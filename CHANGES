@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - values in degrees, minutes and seconds with zero degrees (e.g. 0:30:00
+     in fix coordinates, bearing or gradient) were read as negative
 
 --------------------------------------------------------------------------------
 
