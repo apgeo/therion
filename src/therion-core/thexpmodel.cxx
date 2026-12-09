@@ -1938,6 +1938,71 @@ void thexpmodel::export_lox_file(class thdatabase * dbp) {
 }
 
 
+// Whether a survey goes into a KML file: it is selected or, when maps were
+// selected, it holds one of them or lies below one that does.
+bool thexpmodel_kml_selected(thsurvey * srv, const std::set<thsurvey *> * mapsrv)
+{
+  if (mapsrv == NULL)
+    return srv->is_selected();
+  for(; srv != NULL; srv = srv->fsptr)
+    if (mapsrv->count(srv) > 0)
+      return true;
+  return false;
+}
+
+
+// Whether a survey or one below it goes into a KML file and has shots.
+static bool thexpmodel_kml_has_data(thsurvey * srv, const std::set<thsurvey *> * mapsrv)
+{
+  thdataobject * obj;
+  for(obj = srv->foptr; obj != NULL; obj = obj->nsptr) {
+    if ((obj->get_class_id() == TT_DATA_CMD) && !(dynamic_cast<thdata*>(obj)->leg_list.empty()) &&
+        thexpmodel_kml_selected(srv, mapsrv))
+      return true;
+    if ((obj->get_class_id() == TT_SURVEY_CMD) && thexpmodel_kml_has_data(dynamic_cast<thsurvey*>(obj), mapsrv))
+      return true;
+  }
+  return false;
+}
+
+
+// Length of the surveys going into a KML file.
+static double thexpmodel_kml_length(thsurvey * srv, const std::set<thsurvey *> * mapsrv)
+{
+  if (thexpmodel_kml_selected(srv, mapsrv))
+    return srv->stat.length;
+  double length = 0.0;
+  thdataobject * obj;
+  for(obj = srv->foptr; obj != NULL; obj = obj->nsptr)
+    if (obj->get_class_id() == TT_SURVEY_CMD)
+      length += thexpmodel_kml_length(dynamic_cast<thsurvey*>(obj), mapsrv);
+  return length;
+}
+
+
+thsurvey * thexpmodel_kml_main_survey(class thdatabase * dbp, const std::set<thsurvey *> * mapsrv, bool & several, double & length)
+{
+  // Go down from the root as long as only one survey below holds the data.
+  thsurvey * mainsrv = dbp->fsurveyptr, * next;
+  thdataobject * obj;
+  several = false;
+  while ((mainsrv == dbp->fsurveyptr) || !thexpmodel_kml_selected(mainsrv, mapsrv)) {
+    next = NULL;
+    for(obj = mainsrv->foptr; obj != NULL; obj = obj->nsptr)
+      if ((obj->get_class_id() == TT_SURVEY_CMD) && thexpmodel_kml_has_data(dynamic_cast<thsurvey*>(obj), mapsrv)) {
+        if (next != NULL)
+          several = true;
+        next = dynamic_cast<thsurvey*>(obj);
+      }
+    if ((next == NULL) || several)
+      break;
+    mainsrv = next;
+  }
+  length = thexpmodel_kml_length(mainsrv, mapsrv);
+  return mainsrv;
+}
+
+
 void thexpmodel::export_kml_file(class thdatabase * dbp)
 {
   if (thcfg.outcs == TTCS_LOCAL) {
@@ -1969,18 +2034,16 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
   fprintf(out, "<Icon> <href>https://therion.speleo.sk/downloads/KmlIconModel.png</href> </Icon>\n");
   // VG 250616: TODO change icons above, maybe upload to therion website after testing
 
-  // Get the main survey, which is at level 2 and is different from the fsurveyptr at level 1
-  thsurvey * mainsrv = dbp->fsurveyptr;
-  thdataobject * obj;
-  for(obj = mainsrv->foptr; obj != NULL; obj = obj->nsptr) 
-    if (obj->get_class_id() == TT_SURVEY_CMD) {
-      mainsrv = dynamic_cast<thsurvey*>(obj);
-      break;
-    }
+  // Get the main survey: the selected cave, or the survey holding several selected caves
+  bool several;
+  double cavelength;
+  thsurvey * mainsrv = thexpmodel_kml_main_survey(dbp, NULL, several, cavelength);
 
   // Export cave name and description in the selected language
   std::string cavename = ths2txt((strlen(mainsrv->title) > 0) ? mainsrv->title : mainsrv->name, layout->lang);
   cavename = replace_all(cavename, "<br>", "-");
+  if (cavename.empty())
+    cavename = std::filesystem::path(fnm).stem().string();
   fprintf(out, "<name><![CDATA[%s]]></name>\n", cavename.c_str());
   double cavedepth = 0;
   if (mainsrv->stat.station_top != NULL) {
@@ -1989,9 +2052,13 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
       cavedepth = mainsrv->stat.length;
   }
   layout->units.lang = layout->lang;
-  fprintf(out, "<description><![CDATA[%s %s %s<br>%s %s %s]]></description>\n",
-      thT("title cave length", layout->lang), layout->units.format_length(mainsrv->stat.length), layout->units.format_i18n_length_units(),
-      thT("title cave depth", layout->lang), layout->units.format_length(cavedepth), layout->units.format_i18n_length_units());
+  if (several)  // total length only, a depth across separate caves means nothing
+    fprintf(out, "<description><![CDATA[%s %s %s]]></description>\n",
+        thT("title cave length", layout->lang), layout->units.format_length(cavelength), layout->units.format_i18n_length_units());
+  else
+    fprintf(out, "<description><![CDATA[%s %s %s<br>%s %s %s]]></description>\n",
+        thT("title cave length", layout->lang), layout->units.format_length(cavelength), layout->units.format_i18n_length_units(),
+        thT("title cave depth", layout->lang), layout->units.format_length(cavedepth), layout->units.format_i18n_length_units());
 
   double x, y, z;
   thdb1ds * station;
@@ -2001,7 +2068,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
   if ((this->items & TT_EXPMODEL_ITEM_ENTRANCES) != 0) {
     for(i = 0; i < nstat; i++) {
       station = &(db->db1d.station_vec[i]);
-      if ((station->flags & TT_STATIONFLAG_ENTRANCE) != 0) {
+      if (((station->flags & TT_STATIONFLAG_ENTRANCE) != 0) && station->survey->is_selected()) {
         thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
           station->x, station->y, station->z, x, y, z);
         fprintf(out, "<Placemark>\n");
@@ -2070,7 +2137,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
 
 void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
 {
-  if (!surv || (strlen(surv->name) == 0) || !(surv->is_selected()))
+  if (!surv || !thexpmodel_kml_has_data(surv, NULL))
     return;
 
   thdataobject * obj;
@@ -2079,7 +2146,7 @@ void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
       case TT_SURVEY_CMD: {
         thsurvey * subsurv = dynamic_cast<thsurvey*>(obj);
 
-        if ((strlen(subsurv->name) == 0) || !(subsurv->is_selected()))
+        if ((strlen(subsurv->name) == 0) || !(subsurv->is_selected() || thexpmodel_kml_has_data(subsurv, NULL)))
           break;
         std::string surveyname = ths2txt((strlen(subsurv->title) > 0) ? subsurv->title : subsurv->name, layout->lang);
         fprintf(out, "<Folder>\n");
@@ -2097,6 +2164,8 @@ void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
         thdata * survdata = dynamic_cast<thdata*>(obj);
 
         if (survdata->leg_list.empty())  // skip empty data blocks
+          break;
+        if (!(surv->is_selected()))  // skip data of surveys that are only on the way to selected ones
           break;
         fprintf(out, "<Placemark>\n");
         fprintf(out, "<name>%s</name>\n", survdata->leg_list.front().from.name);

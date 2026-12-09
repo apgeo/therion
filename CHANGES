@@ -1,5 +1,11 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - KML model export wrote only the first top-level survey, and nothing when
+     another survey was selected; the KML name, length and depth now come from
+     the selected cave (from the selected maps in map KML), entrances follow
+     the selection
 
 --------------------------------------------------------------------------------
 

@@ -30,6 +30,7 @@
 #define thexpmodel_h
 
 
+#include <set>
 #include "thexport.h"
 #include "thsurvey.h"
 
@@ -238,6 +239,22 @@ class thexpmodel : public thexport {
   void process_db(class thdatabase * dbp) override;
   
 };
+
+
+/**
+ * Survey a KML file is named after: the selected cave, or the survey holding several selected caves
+ * (then several is set). Maps selected with `select <map>' are given in mapsrv (NULL: use the survey
+ * selection). Length returns the length of the surveys going into the file.
+ */
+
+thsurvey * thexpmodel_kml_main_survey(class thdatabase * dbp, const std::set<thsurvey *> * mapsrv, bool & several, double & length);
+
+
+/**
+ * Whether a survey goes into a KML file (see thexpmodel_kml_main_survey).
+ */
+
+bool thexpmodel_kml_selected(thsurvey * srv, const std::set<thsurvey *> * mapsrv);
 
 
 #endif

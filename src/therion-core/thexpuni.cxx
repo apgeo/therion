@@ -48,6 +48,7 @@
 #include "thlang.h"
 #include "thparse.h"
 #include "therion.h"
+#include <filesystem>
 
 #include <fmt/format.h>
 
@@ -455,17 +456,22 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
   fprintf(out, "<Icon> <href>https://therion.speleo.sk/downloads/KmlIconMap.png</href> </Icon>\n");
   // VG 250616: TODO change icons above, maybe upload to therion website after testing
 
-  thsurvey * mainsrv = db->fsurveyptr;
-  thdataobject * obj;
-  for(obj = mainsrv->foptr; obj != NULL; obj = obj->nsptr) 
-    if (obj->get_class_id() == TT_SURVEY_CMD) {
-      mainsrv = dynamic_cast<thsurvey*>(obj);
-      break;
-    }
+  // Maps chosen with `select <map>' leave all surveys selected: name the file after the surveys holding them.
+  std::set<thsurvey *> mapsrv;
+  for(auto & si : thcfg.selector.data)
+    if ((!si.unselect) && (si.optr != NULL) && (si.optr->get_class_id() == TT_MAP_CMD) &&
+        (dynamic_cast<thmap*>(si.optr)->projection_id == prj->id))
+      mapsrv.insert(si.optr->fsptr);
+  const std::set<thsurvey *> * pmapsrv = mapsrv.empty() ? NULL : &mapsrv;
+  bool several;
+  double cavelength;
+  thsurvey * mainsrv = thexpmodel_kml_main_survey(db, pmapsrv, several, cavelength);
 
   // Export cave name and description in the selected language
   std::string cavename = ths2txt((strlen(mainsrv->title) > 0) ? mainsrv->title : mainsrv->name, layout->lang);
   cavename = replace_all(cavename, "<br>", "-");
+  if (cavename.empty())
+    cavename = std::filesystem::path(fnm).stem().string();
   fprintf(out,"<name><![CDATA[%s]]></name>\n", cavename.c_str());
   double cavedepth = 0;
   if (mainsrv->stat.station_top != NULL) {
@@ -474,10 +480,15 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
       cavedepth = mainsrv->stat.length;
   }
   layout->units.lang = layout->lang;
-  fprintf(out,"<description><![CDATA[%s %s %s<br>%s %s %s<br>%s]]></description>\n",
-      thT("title cave length",layout->lang), layout->units.format_length(mainsrv->stat.length), layout->units.format_i18n_length_units(),
-      thT("title cave depth",layout->lang), layout->units.format_length(cavedepth), layout->units.format_i18n_length_units(),
-      ths2txt(this->layout->doc_comment, this->layout->lang).c_str());
+  if (several)  // total length only, a depth across separate caves means nothing
+    fprintf(out,"<description><![CDATA[%s %s %s<br>%s]]></description>\n",
+        thT("title cave length",layout->lang), layout->units.format_length(cavelength), layout->units.format_i18n_length_units(),
+        ths2txt(this->layout->doc_comment, this->layout->lang).c_str());
+  else
+    fprintf(out,"<description><![CDATA[%s %s %s<br>%s %s %s<br>%s]]></description>\n",
+        thT("title cave length",layout->lang), layout->units.format_length(cavelength), layout->units.format_i18n_length_units(),
+        thT("title cave depth",layout->lang), layout->units.format_length(cavedepth), layout->units.format_i18n_length_units(),
+        ths2txt(this->layout->doc_comment, this->layout->lang).c_str());
 
   // Export entrances
   if ((this->items & TT_EXPMODEL_ITEM_ENTRANCES) != 0) {
@@ -486,7 +497,7 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
     size_t nstat = db->db1d.station_vec.size(), i;
     for(i = 0; i < nstat; i++) {
       station = &(db->db1d.station_vec[i]);
-      if ((station->flags & TT_STATIONFLAG_ENTRANCE) != 0) {
+      if (((station->flags & TT_STATIONFLAG_ENTRANCE) != 0) && thexpmodel_kml_selected(station->survey, pmapsrv)) {
         thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
           station->x, station->y, station->z, x, y, z);
         fprintf(out, "<Placemark>\n");
