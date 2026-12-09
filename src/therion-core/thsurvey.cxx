@@ -146,7 +146,7 @@ void thsurvey::set(thcmd_option_desc cod, char ** args, int argenc, unsigned lon
       switch (thmatch_token(*args, thtt_sns)) {
 
         case TT_SNS_PRIVATE:
-          this->privatens = false;
+          this->privatens = true;
           break;
 
         case TT_SNS_EXPORT:

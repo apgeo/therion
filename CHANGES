@@ -1,5 +1,8 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - survey option `-namespace on' switched the namespace off
 
 --------------------------------------------------------------------------------
 

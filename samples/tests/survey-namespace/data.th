@@ -1,0 +1,42 @@
+# Survey option -namespace.
+#
+# Station `1' exists in the parent survey and in all subsurveys. With
+# `-namespace on' (the default, here written out) the subsurvey keeps its own
+# stations, like a subsurvey without the option: 1@private and 1@default are
+# not 1@ns. With `-namespace off' the station names of the subsurvey belong to
+# the parent, so `1' in `shared' is 1@ns.
+#
+# surveys.txt counts the stations of each survey.
+
+survey ns
+
+  survey private -namespace on
+    centreline
+      fix 2 1100 2000 300
+      data normal from to length compass clino
+      1 2 10 30 0
+    endcentreline
+  endsurvey
+
+  survey default
+    centreline
+      fix 2 1200 2000 300
+      data normal from to length compass clino
+      1 2 10 30 0
+    endcentreline
+  endsurvey
+
+  survey shared -namespace off
+    centreline
+      data normal from to length compass clino
+      1 3 10 120 0
+    endcentreline
+  endsurvey
+
+  centreline
+    fix 1 1000 2000 300
+    data normal from to length compass clino
+    1 4 10 210 0
+  endcentreline
+
+endsurvey

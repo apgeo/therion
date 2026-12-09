@@ -1,0 +1,5 @@
+Title	Length	Depth	Explored	Approx.	Duplicate	Surface	Shots	Stations
+ns	40	0	0	0	0	0	4	7
+  private	10	0	0	0	0	0	1	2
+  default	10	0	0	0	0	0	1	2
+  shared	10	0	0	0	0	0	1	0
