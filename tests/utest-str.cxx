@@ -11,6 +11,8 @@
 #include "thcsdata.h"
 #include "thsvg.h"
 
+#include <cmath>
+
 using namespace std::string_literals;
 
 TEST_CASE("icase_equal")
@@ -87,6 +89,57 @@ TEST_CASE("thstok")
         auto values = GENERATE(from_range(std::begin(test_data), std::end(test_data)-1));
         REQUIRE(thcasematch_token(values.s, test_data) == values.tok);
     }
+}
+
+// value parsed by thparse_length() in metres, NaN if it is not a number
+static double length_value(const char * src)
+{
+    int sv = TT_SV_UNKNOWN;
+    double dv = 0.0;
+    thparse_length(sv, dv, src);
+    return (sv == TT_SV_NUMBER) ? dv : std::nan("");
+}
+
+TEST_CASE("thparse_length")
+{
+    CHECK(length_value("7") == 7.0);
+    CHECK(length_value("12.5") == 12.5);
+    CHECK(length_value("12m") == 12.0);
+    CHECK(length_value("12 m") == 12.0);
+    CHECK(length_value("12.5 ft") == 12.5 * 0.3048);
+    CHECK(length_value("12.5ft") == 12.5 * 0.3048);
+
+    // one digit before the units
+    CHECK(length_value("7m") == 7.0);
+    CHECK(length_value("07m") == 7.0);
+    CHECK(length_value("7 m") == 7.0);
+    CHECK(length_value(" 7m") == 7.0);
+    CHECK(length_value("7m ") == 7.0);
+    CHECK(length_value("5ft") == 5.0 * 0.3048);
+
+    // scientific notation, leading blanks
+    CHECK(length_value("12e1") == 120.0);
+    CHECK(length_value("1e2 m") == 100.0);
+    CHECK(length_value("  5") == 5.0);
+
+    // not specified
+    int sv = TT_SV_UNKNOWN;
+    double dv = 0.0;
+    thparse_length(sv, dv, "-");
+    CHECK(sv == TT_SV_NAN);
+
+    // invalid
+    CHECK(std::isnan(length_value("m")));
+    CHECK(std::isnan(length_value("x7")));
+    CHECK(std::isnan(length_value("7 5")));
+    CHECK(std::isnan(length_value("12 m 5")));
+    CHECK_THROWS(length_value("7 parsecs"));
+}
+
+TEST_CASE("thparse_length with an empty value")
+{
+    CHECK(std::isnan(length_value("")));
+    CHECK(std::isnan(length_value(" ")));
 }
 
 TEST_CASE("sanitize_xml_id", "[string]")
