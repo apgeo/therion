@@ -742,11 +742,13 @@ void thdata::set_data_units(int nargs, char ** args)
   switch (sdtype) {
     case 1:
       this->dlu_sdlength.parse_units(args[nargs-1]);
+      this->dlu_sdlength.sfactor = 1.0;
       if (nitems == nargs - 2)
         this->dlu_sdlength.parse_scale(args[nitems]);
       break;
     case 2:
       this->dlu_sdangle.parse_units(args[nargs-1]);
+      this->dlu_sdangle.sfactor = 1.0;
       if (nitems == nargs - 2)
         this->dlu_sdangle.parse_scale(args[nitems]);
       break;
@@ -974,10 +976,12 @@ void thdata::set_data_sd(int nargs, char ** args)
       switch (sdtype) {
         case 1:
           this->dlu_sdlength.parse_units(args[nitems+1]);
+          this->dlu_sdlength.sfactor = 1.0;
           nval = this->dlu_sdlength.transform(nval);
           break;
         case 2:
           this->dlu_sdangle.parse_units(args[nitems+1]);
+          this->dlu_sdangle.sfactor = 1.0;
           nval = this->dlu_sdangle.transform(nval);
           break;
       }

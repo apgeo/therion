@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - the factor of `units <quantity> <factor> <units>' was applied also to all
+     following units and sd commands of the same kind (length or angle)
 
 --------------------------------------------------------------------------------
 
