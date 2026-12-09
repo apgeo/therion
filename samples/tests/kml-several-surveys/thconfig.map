@@ -1,0 +1,5 @@
+# Map KML with a map selected (all surveys stay selected).
+source data.th
+cs EPSG:3857
+select m1@beta
+export map -fmt kml -o map.kml

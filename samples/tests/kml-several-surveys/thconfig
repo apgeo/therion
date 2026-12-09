@@ -1,0 +1,4 @@
+# Two top-level surveys: the KML must contain both caves.
+source data.th
+cs EPSG:3857
+export model -fmt kml -o all.kml

@@ -1,0 +1,5 @@
+# Only the second cave selected.
+source data.th
+cs EPSG:3857
+select beta
+export model -fmt kml -o beta.kml

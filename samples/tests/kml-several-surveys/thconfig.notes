@@ -1,0 +1,6 @@
+# The second selected survey has no shots: still one cave.
+source data.th
+cs EPSG:3857
+select beta
+select notes
+export model -fmt kml -o notes.kml

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://earth.google.com/kml/2.0">
+<Folder>
+<Style id="ThMapStyle"> <PolyStyle> <fill>1</fill> <outline>0</outline> </PolyStyle> </Style>
+<Style id="ThEntranceIcon"> <IconStyle> <Icon> <href>https://therion.speleo.sk/downloads/KmlIconEntrance.png</href> </Icon> <hotSpot x="0.5" y="0" xunits="fraction" yunits="fraction" /> </IconStyle> </Style>
+<Icon> <href>https://therion.speleo.sk/downloads/KmlIconMap.png</href> </Icon>
+<name><![CDATA[Beta Cave]]></name>
+<description><![CDATA[Length 10 m<br>Depth 0 m<br>]]></description>
+<Placemark>
+<styleUrl>#ThEntranceIcon</styleUrl><name><![CDATA[Beta entrance]]></name>
+<Point> <coordinates>0.00898315284120,0.00898315280439,300.00000000000000</coordinates> </Point>
+</Placemark>
+<Placemark>
+<styleUrl>#ThMapStyle</styleUrl>
+<name><![CDATA[m1]]></name>
+<Style> <PolyStyle> <color>bfffffff</color> </PolyStyle> </Style>
+<MultiGeometry>
+<Polygon>
+<outerBoundaryIs>
+<LinearRing>
+<coordinates>
+	0.00896518653551,0.00896518649893,0.00000000000000 	0.00896518653551,0.00910891694260,0.00000000000000 	0.00900111914688,0.00910891694260,0.00000000000000 	0.00900111914688,0.00896518649893,0.00000000000000 	0.00896518653551,0.00896518649893,0.00000000000000 	0.00896518653551,0.00896518649893,0.00000000000000 </coordinates>
+</LinearRing>
+</outerBoundaryIs>
+</Polygon>
+</MultiGeometry>
+</Placemark>
+</Folder>
+</kml>

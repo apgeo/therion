@@ -1,0 +1,60 @@
+encoding utf-8
+
+survey alpha -title "Alpha Cave"
+
+  survey upper -title "Upper Series"
+    centreline
+      cs EPSG:3857
+      fix 2 110 110 500
+      data normal from to length compass clino
+      1 2 10 90 0
+    endcentreline
+  endsurvey
+
+  centreline
+    cs EPSG:3857
+    fix 1 100 100 500
+    fix 2 100 110 500
+    fix 3 100 110 490
+    station 1 "Alpha entrance" entrance
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 10 0 -90
+  endcentreline
+
+  equate 2 1@upper
+
+endsurvey
+
+survey beta -title "Beta Cave"
+  centreline
+    cs EPSG:3857
+    fix 1 1000 1000 300
+    fix 2 1000 1010 300
+    station 1 "Beta entrance" entrance
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+  scrap s1 -scale [0 0 1 0 0 0 1 0 m]
+    point 10 10 station -name 1
+    point 10 20 station -name 2
+    line wall -close on
+      8 8
+      12 8
+      12 24
+      8 24
+      8 8
+    endline
+  endscrap
+
+  map m1
+    s1
+  endmap
+
+  survey drawings -title "Drawings"
+  endsurvey
+endsurvey
+
+survey notes -title "Notes"
+endsurvey

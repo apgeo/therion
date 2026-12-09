@@ -1,0 +1,5 @@
+# Only a sub-survey selected: its parent is not selected.
+source data.th
+cs EPSG:3857
+select upper@alpha
+export model -fmt kml -o upper.kml
