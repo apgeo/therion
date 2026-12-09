@@ -1,5 +1,11 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - length values with a one-digit number directly followed by units (e.g.
+     -explored 7m) were rejected; an empty length value crashed therion;
+     text after a length value (e.g. "12 5") is now an error instead of
+     being ignored [#135]
 
 --------------------------------------------------------------------------------
 

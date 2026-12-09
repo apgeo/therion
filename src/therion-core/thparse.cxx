@@ -1117,27 +1117,20 @@ void thparse_length(int & sv, double & dv, const char * src)
   srcb = plb.data();
     
   // first let's find units index
-  bool has_units = false;
   units = NULL;
-  for(cx = strl - 1; cx > 0; cx--) {
-    if (has_units) {
-      if (srcb[cx] < 33) srcb[cx] = 0;
-      else break;
-    } else {
-      if ((cx < strl - 1) && (!(
-                            ((srcb[cx] >= 'a') && (srcb[cx] <= 'z')) || 
-	                          ((srcb[cx] >= 'A') && (srcb[cx] <= 'Z'))
-                          ))
-        ) {
-          units = &(srcb[cx+1]);
-          if (((*units >= 'a') && (*units <= 'z')) || ((*units >= 'A') && (*units <= 'Z'))) {
-            has_units = true;
-          } else {
-            units = NULL;
-          }
-      }
-      if (srcb[cx] < 33) srcb[cx] = 0;
-    }
+  // remove trailing white space
+  while ((strl > 0) && (srcb[strl - 1] < 33))
+    srcb[--strl] = 0;
+  // units are the trailing letters after the value
+  cx = strl;
+  while ((cx > 0) && (((srcb[cx - 1] >= 'a') && (srcb[cx - 1] <= 'z')) ||
+                      ((srcb[cx - 1] >= 'A') && (srcb[cx - 1] <= 'Z'))))
+    cx--;
+  if ((cx > 0) && (cx < strl)) {
+    units = &(srcb[cx]);
+    // remove white space between the value and units
+    while ((cx > 0) && (srcb[cx - 1] < 33))
+      srcb[--cx] = 0;
   }
 
   // parse units if applicable
@@ -1150,7 +1143,7 @@ void thparse_length(int & sv, double & dv, const char * src)
   errno = 0;
   char * endptr;
   dv = strtod(srcb,&endptr);
-  if ((*endptr == 0) && (errno == 0))
+  if ((endptr != srcb) && (*endptr == 0) && (errno == 0))
     sv = TT_SV_NUMBER;
   else
     dv = thnan;
