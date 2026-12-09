@@ -929,20 +929,20 @@ void thdb2d::process_join_references(thjoin * jptr)
         if (prev_item != NULL) {
           if (!(prev_item->object->is(TT_SCRAP_CMD))) {
             if (citem->name.survey != NULL)
-              throw thexception(fmt::format("{} -- scrap can not follow not scrap -- {}@{}:{}", jptr->throw_source(),
-                citem->name.name,citem->name.survey,citem->mark));
+              throw thexception(fmt::format("{} -- scrap can not follow not scrap -- {}@{}", jptr->throw_source(),
+                citem->name.name,citem->name.survey));
             else
-              throw thexception(fmt::format("{} -- scrap can not follow not scrap  -- {}:{}", jptr->throw_source(),
-                citem->name.name,citem->mark));
+              throw thexception(fmt::format("{} -- scrap can not follow not scrap  -- {}", jptr->throw_source(),
+                citem->name.name));
           }
           prev_item = prev_item->prev_item;
           if (prev_item != NULL) {
             if (citem->name.survey != NULL)
-              throw thexception(fmt::format("{} -- join of more than 2 scraps not supported -- {}@{}:{}", jptr->throw_source(),
-                citem->name.name,citem->name.survey,citem->mark));
+              throw thexception(fmt::format("{} -- join of more than 2 scraps not supported -- {}@{}", jptr->throw_source(),
+                citem->name.name,citem->name.survey));
             else
-              throw thexception(fmt::format("{} -- join of more than 2 scraps not supported -- {}:{}", jptr->throw_source(),
-                citem->name.name,citem->mark));
+              throw thexception(fmt::format("{} -- join of more than 2 scraps not supported -- {}", jptr->throw_source(),
+                citem->name.name));
           }
         }
         citem->object = optr;    

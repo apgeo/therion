@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - invalid scrap joins (a scrap after a point or line, more than two scraps)
+     were reported as "string pointer is null" instead of the error message
 
 --------------------------------------------------------------------------------
 
