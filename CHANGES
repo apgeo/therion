@@ -1,5 +1,12 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - in flipped scraps, line point indexes in joins (`<line>:0`, `<line>:<n>`,
+     `<line>:end`) were counted from the other end of the line; they now
+     always follow the order in which the points are written [#646].
+     Joins written to compensate for this (e.g. `end` used for the first
+     point of a line in a flipped scrap) have to be changed back
 
 --------------------------------------------------------------------------------
 

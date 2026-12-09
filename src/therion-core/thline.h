@@ -333,6 +333,7 @@ class thline : public th2ddataobject {
   const char * text;  ///< Label text.
 
   bool reverse;  ///< Whether line should be reversed.
+  bool points_reversed;  ///< Whether line points were reversed in preprocess.
   bool is_closed;  ///< Whether line is closed.
 
   double m_height; ///< Height of a pit.

@@ -1375,7 +1375,9 @@ the same line as the |area| command. The last one appearing prevails.
      optionally followed by a line point mark |<id>:<mark>|
      (e.g.~|podangl_l31@podangl:mark1|).
      |<mark>| can be also `|end|' (end of the line) or line point index
-     (where 0 is the first point).
+     (where 0 is the first point). Indexes and `|end|' follow the order
+     in which the line points are written, also for reversed lines
+     (|-reverse on|) and lines in flipped scraps.
 
      A special case is when |<point1>| and |<point2>| are scrap
      IDs---than the closest scrap ends are joined together.
