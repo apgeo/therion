@@ -11,6 +11,8 @@
 #include "thcsdata.h"
 #include "thsvg.h"
 
+#include <cmath>
+
 using namespace std::string_literals;
 
 TEST_CASE("icase_equal")
@@ -127,4 +129,43 @@ TEST_CASE("thdecode_mp")
     CHECK(thdecode_mp("say \"hello\"") == "say \"&dtto&\"hello\"&dtto&\"");
     CHECK(thdecode_mp("caf\xC3\xA9") == "caf\xC3\xA9");
     CHECK(thdecode_mp("caf\xC3\xA9\t\"x\"\nend") == "caf\xC3\xA9 \"&dtto&\"x\"&dtto&\" end");
+}
+
+// value parsed by thparse_double_dms(), NaN if it is not a number
+static double dms_value(const char * src)
+{
+    int sv = TT_SV_UNKNOWN;
+    double dv = 0.0;
+    thparse_double_dms(sv, dv, src);
+    return (sv == TT_SV_NUMBER) ? dv : std::nan("");
+}
+
+TEST_CASE("thparse_double_dms")
+{
+    CHECK(dms_value("12") == 12.0);
+    CHECK(dms_value("-12.5") == -12.5);
+    CHECK(dms_value("1:30") == 1.5);
+    CHECK(dms_value("-1:30") == -1.5);
+    CHECK(dms_value("1:30:36") == 1.5 + 36.0 / 3600.0);
+    CHECK(dms_value("-1:30:36") == -1.5 - 36.0 / 3600.0);
+
+    // zero degrees: the sign of the degree part applies to minutes and seconds
+    CHECK(dms_value("0:30") == 0.5);
+    CHECK(dms_value("+0:30") == 0.5);
+    CHECK(dms_value("-0:30") == -0.5);
+    CHECK(dms_value("0:30:36") == 0.5 + 36.0 / 3600.0);
+    CHECK(dms_value("-0:30:36") == -0.5 - 36.0 / 3600.0);
+    CHECK(dms_value("0:0:36") == 36.0 / 3600.0);
+    CHECK(dms_value("+0:0:36") == 36.0 / 3600.0);
+    CHECK(dms_value("-0:0:36") == -36.0 / 3600.0);
+
+    // degrees outside the int range
+    CHECK(dms_value("1e10:30") == 1e10 + 0.5);
+
+    // invalid
+    CHECK(std::isnan(dms_value("0.5:30")));
+    CHECK(std::isnan(dms_value("0:30.5:36")));
+    CHECK(std::isnan(dms_value("0:-30")));
+    CHECK(std::isnan(dms_value("0:30:-36")));
+    CHECK(std::isnan(dms_value("0:30:36:1")));
 }
