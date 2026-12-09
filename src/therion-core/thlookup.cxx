@@ -382,7 +382,6 @@ void thlookup::color_scrap(thscrap * s) {
         thmapstat ms;
         ms.adddata(&(s->adata));
         sval = s->a;
-        if ((this->m_type) == TT_LAYOUT_CCRIT_DEPTH) sval -= this->m_depth_altitude;
         if (this->m_type == TT_LAYOUT_CCRIT_EXPLODATE) {
           sval = ms.discovered_date.get_start_year();
           if (sval < 0) sval = thnan;

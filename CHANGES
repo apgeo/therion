@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - map colour by depth subtracted the entrance altitude twice for flat
+     scrap colours (`smooth-shading off'), giving wrong colours whenever
+     the entrance was not at 0 m
 
 --------------------------------------------------------------------------------
 
