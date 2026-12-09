@@ -1,0 +1,7 @@
+encoding utf-8
+
+source data.th
+
+# both exports must contain the area
+export map -projection plan -fmt esri -output plan
+export map -projection extended -fmt esri -output extended
