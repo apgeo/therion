@@ -20,6 +20,7 @@ add_executable(utest
     utest-thscrapen.cxx
     utest-thsvxctrl.cxx
     utest-thscraplo.cxx
+    utest-thtmpdir.cxx
 )
 target_link_libraries(utest PUBLIC therion-core catch2-interface)
 
