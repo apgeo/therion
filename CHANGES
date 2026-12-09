@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a diving shot whose length equals the change in depth (a vertical shot,
+     or a zero-length one) put every following station at 0/0/0
 
 --------------------------------------------------------------------------------
 

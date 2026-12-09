@@ -384,7 +384,11 @@ void thdb1d::scan_data()
                   if (lei->total_bearing >= 360.0)
                     lei->total_bearing -= 360.0;
                 }               
-                lei->total_gradient = asin(lei->depthchange / lei->length) / THPI * 180.0;
+                // depth change may exceed the length within the tolerance of the check above
+                if (lei->length > 0.0)
+                  lei->total_gradient = asin(std::clamp(lei->depthchange / lei->length, -1.0, 1.0)) / THPI * 180.0;
+                else
+                  lei->total_gradient = 0.0;
                 if (!lei->direction)
                   lei->total_gradient *= -1.0;
                 lei->total_dz = lei->total_length * cos(lei->total_gradient/180*THPI);
