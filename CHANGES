@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - joins to a marked line point (`<line>:<mark>`) used the neighbouring
+     point of the line if the line was reversed (`-reverse on`) or its scrap
+     flipped [#646]
 
 --------------------------------------------------------------------------------
 

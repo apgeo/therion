@@ -550,6 +550,7 @@ void thline::preprocess()
   thdb2dlp * c_item, * n_item, * t_item;
   thdb2dpt * t_point;
   int t_tags, t_subtype, t_smooth, t_smooth_orig;
+  const char * t_mark;
   double t_rsize, t_lsize, t_orient;
 
   bool tmpreverse = this->reverse;
@@ -597,7 +598,10 @@ void thline::preprocess()
     t_orient = this->first_point->orient;
     t_smooth = this->first_point->smooth;
     t_smooth_orig = this->first_point->smooth_orig;
+    t_mark = this->first_point->mark;
     t_subtype = this->last_point->subtype;
+    // marks move with their points; adjust stays, as it belongs to the
+    // segment ending at the point (like the control points)
     c_item = this->first_point;
     while (c_item != NULL) {
       if (c_item->nextlp != NULL) {
@@ -608,6 +612,7 @@ void thline::preprocess()
         c_item->orient = c_item->nextlp->orient;
         c_item->smooth = c_item->nextlp->smooth;
         c_item->smooth_orig = c_item->nextlp->smooth_orig;
+        c_item->mark = c_item->nextlp->mark;
         c_item->subtype = c_item->nextlp->subtype;
       } else {
         c_item->point = t_point;
@@ -617,6 +622,7 @@ void thline::preprocess()
         c_item->orient = t_orient;
         c_item->smooth = t_smooth;
         c_item->smooth_orig = t_smooth_orig;
+        c_item->mark = t_mark;
         c_item->subtype = t_subtype;
       }
       c_item = c_item->nextlp;
