@@ -1,0 +1,8 @@
+From,To,Length(m),Azimuth(deg),Clino(deg)
+1@single.decl,2@single.decl,10.00,90.00,0.00
+1@grads.decl,2@grads.decl,10.00,90.00,0.00
+1@undated.decl,2@undated.decl,10.00,90.00,0.00
+1@minutes.decl,2@minutes.decl,10.00,90.00,0.00
+1@mixed.decl,2@mixed.decl,10.00,90.00,0.00
+1@mixed.decl,3@mixed.decl,10.00,90.00,0.00
+1@child.parent.decl,2@child.parent.decl,10.00,90.00,0.00

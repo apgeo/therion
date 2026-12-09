@@ -276,7 +276,7 @@ void thsurvey::parse_declination(char * str)
       if (nid != TT_SV_NUMBER) {
         throw thexception(fmt::format("invalid declination -- {}", args[2 * idx + 1]));
       }
-      this->decuds = decl;
+      this->decuds = du.transform(decl);
     }
     
     // if not, try dated declination specification

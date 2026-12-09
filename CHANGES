@@ -1,5 +1,8 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - survey option `-declination' ignored the units of an undated (`-') value
 
 --------------------------------------------------------------------------------
 
