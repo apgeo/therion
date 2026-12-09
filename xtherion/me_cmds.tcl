@@ -1307,7 +1307,7 @@ proc xth_me_cmds_create_all {lns} {
       set line_lines {}
       set line_type {}
       set line_opts {}
-      set inarea 0
+      set inline 0
     } elseif {($inline > 0)} {
       lappend line_lines $ln
     } else {

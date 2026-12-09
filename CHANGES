@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+xtherion:
+ * bugs fixed:
+   - comments and other text following an area in a drawing were lost or moved
+     to the end of the file when the drawing was opened and saved
 
 --------------------------------------------------------------------------------
 
