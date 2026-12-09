@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - extra point with -dist in a scrap with one station placed the walls at
+     the drawn distance plus -dist from the station
 
 --------------------------------------------------------------------------------
 

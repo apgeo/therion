@@ -959,7 +959,7 @@ thvec2 thlinzoomtrans::forward(thvec2 src) {
     if (this->m_single) {
       vec = src - this->m_from;
       vec *= this->m_fl;
-      return (src + vec);
+      return (this->m_from + vec);
     } else {
       double dl, dlf, dlt;
       dl = this->m_line.eval(src);
