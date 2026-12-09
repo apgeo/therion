@@ -10,6 +10,7 @@ add_executable(utest
     utest-proj.cxx
     utest-str.cxx
     utest-thdatastation.cxx
+    utest-thdb2d.cxx
     utest-thdb2dab.cxx
     utest-thdouble.cxx
     utest-thexception.cxx

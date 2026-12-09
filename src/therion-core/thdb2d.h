@@ -386,6 +386,8 @@ class thdb2d {
 
 int thdb2d_rotate_align(int align, double rot);
 
+bool thdb2d_compxm(const thdb2dxm * e1, const thdb2dxm * e2);
+
 #endif
 
 
