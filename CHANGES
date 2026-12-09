@@ -1,5 +1,7 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * a UTF-8 byte order mark at the start of an input file is skipped
 
 --------------------------------------------------------------------------------
 

@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 
@@ -424,6 +425,10 @@ char * thinput::read_line()
         this->get_cif_name(), this->get_cif_line_number()));
     }
     
+    // skip UTF-8 byte order mark at the beginning of the file
+    if ((this->last_ptr->lnumber == 1) && (strncmp(this->lnbuffer.get(), "\xEF\xBB\xBF", 3) == 0))
+      memmove(this->lnbuffer.get(), this->lnbuffer.get() + 3, strlen(this->lnbuffer.get() + 3) + 1);
+
     // now let's find last non white character
     lnlen = (long)strlen(this->lnbuffer.get());
     idxptr = this->lnbuffer.get() + lnlen - 1;
