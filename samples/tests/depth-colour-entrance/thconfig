@@ -1,0 +1,16 @@
+source data.th
+
+# The scrap lies at the entrance level, so its depth is 0 m and it is red.
+lookup depth
+  [-2 100] [100 0 0]
+  [-100 -2] [0 0 100]
+  [-10000 -1000] [0 100 0]
+endlookup
+
+layout test
+  colour map-fg depth
+  smooth-shading off
+  symbol-hide group centerline
+endlayout
+
+export map -fmt svg -layout test -o map.svg
