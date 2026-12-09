@@ -187,7 +187,8 @@ void thdb1d::scan_data()
   default_dpdeclin = 0.0;
   default_dpdeclinused = false;
   if (!thisnan(this->min_year)) {
-    thcfg.get_outcs_mag_decl(this->min_year, default_dpdeclin, min_year_src);
+    if (!thcfg.outcs_mag_decl_out_of_range(this->min_year))
+      thcfg.get_outcs_mag_decl(this->min_year, default_dpdeclin, min_year_src);
     default_dpdeclinused = true;
   }
 
@@ -197,12 +198,13 @@ void thdb1d::scan_data()
   while (obi != this->db->object_list.end()) {
     if ((*obi)->get_class_id() == TT_DATA_CMD) {
       dp = dynamic_cast<thdata*>(obi->get());
-      bool dpdeclindef;
+      bool dpdeclindef, dpdeclinoor;
       double dpdeclin;
 
       dpdeclin = 0.0;
       dpdeclindef = false;
-      if (dp->date.is_defined() && (thcfg.get_outcs_mag_decl(dp->date.get_average_year(), dpdeclin, dp->source)))
+      dpdeclinoor = dp->date.is_defined() && thcfg.outcs_mag_decl_out_of_range(dp->date.get_average_year());
+      if (dp->date.is_defined() && (!dpdeclinoor) && (thcfg.get_outcs_mag_decl(dp->date.get_average_year(), dpdeclin, dp->source)))
         dpdeclindef = true;
         
       // scan data shots
@@ -442,7 +444,7 @@ void thdb1d::scan_data()
               leggridmc = lastleggridmc;
             }
 
-            if ((leggridmc != 0.0) || (meridian_convergence != 0.0) || (!thisnan(lei->declination)) || dpdeclindef) {
+            if ((leggridmc != 0.0) || (meridian_convergence != 0.0) || (!thisnan(lei->declination)) || dpdeclindef || dpdeclinoor) {
               declin = meridian_convergence - leggridmc;
               if (!thisnan(lei->declination)) {
                 declin += lei->declination;
@@ -451,7 +453,12 @@ void thdb1d::scan_data()
                 lei->implicit_declination = dpdeclin;
                 declin += dpdeclin;
                 used_declination |= 4;
+              } else if (dpdeclinoor) {
+                // reports the date out of the model range
+                thcfg.get_outcs_mag_decl(dp->date.get_average_year(), dpdeclin);
               } else {
+                if (default_dpdeclinused && thcfg.outcs_mag_decl_out_of_range(this->min_year))
+                  thcfg.get_outcs_mag_decl(this->min_year, default_dpdeclin, min_year_src);
                 undated_surveys_set.insert(dp->fsptr->full_name);
                 lei->implicit_declination = default_dpdeclin;
                 declin += default_dpdeclin;

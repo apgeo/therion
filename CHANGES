@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a georeferenced survey dated before 1900 (or after 2040) stopped the
+     processing even when its declination was given explicitly; the error is
+     now reported only for shots that need the automatic declination
 
 --------------------------------------------------------------------------------
 

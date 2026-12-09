@@ -268,6 +268,12 @@ class thconfig {
 
   bool get_outcs_mag_decl(double year, double & decl, thobjectsrc src = thobjectsrc());
 
+  /**
+   * Whether the output cs is georeferenced and the year is out of the range of
+   * the geomagnetic model.
+   */
+  bool outcs_mag_decl_out_of_range(double year);
+
   void log_outcs(double decsyear, double deceyear);
 
   int get_lang();

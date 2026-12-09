@@ -967,7 +967,7 @@ bool thconfig::get_outcs_mag_decl(double year, double & decl, thobjectsrc src)
 	if (src.is_valid())
 		throw thexception(fmt::format("{} [{}]", src.name, src.line), e);
 	else
-		throw e;
+		throw;
   }
 
   if ((year < double(thgeomag_minyear)) || (year > double(thgeomag_minyear + thgeomag_step * (thgeomag_maxmindex + 1))))
@@ -977,6 +977,15 @@ bool thconfig::get_outcs_mag_decl(double year, double & decl, thobjectsrc src)
   return true;
 }
 
+
+
+bool thconfig::outcs_mag_decl_out_of_range(double year)
+{
+  double x, y, z;
+  if (!this->get_outcs_center(x, y, z))
+    return false;
+  return (year < 1900.0) || (year > double(thgeomag_minyear + thgeomag_step * (thgeomag_maxmindex + 3)));
+}
 
 
 bool thconfig::get_outcs_center(double & x, double & y, double & z)
@@ -1001,6 +1010,8 @@ void thconfig::log_outcs(double decsyear, double deceyear) {
     if (!thisnan(decsyear)) {
       long min = long(decsyear), max = long(deceyear + 1.0), yyy;
       for(yyy = min; yyy <= max; yyy++) {
+        if (this->outcs_mag_decl_out_of_range(double(yyy)))
+          continue;
         if (firstdec) {
           thlog("geomag declinations (deg):\n");
           firstdec = false;
