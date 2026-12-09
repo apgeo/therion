@@ -2,6 +2,9 @@ Therion 6.4.2 (in progress):
 
 therion:
  * a UTF-8 byte order mark at the start of an input file is skipped
+ * bugs fixed:
+   - non-ASCII characters at the end of an input line were dropped (`Malý'
+     read as `Mal'); they are now kept as part of the last value
 
 --------------------------------------------------------------------------------
 

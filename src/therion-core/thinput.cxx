@@ -81,6 +81,51 @@ static auto parse_version(const char * const version, bool strict = false) {
 }
 
 /**
+ * Return the length in bytes of the white space character at the
+ * beginning (at_end = false) or at the end (at_end = true) of the
+ * string s of length n, or 0 if there is none.
+ *
+ * Besides ASCII control characters and space, the Unicode spaces
+ * (no-break space, U+2000 to U+200B, ideographic space, BOM, ...)
+ * are white space in UTF-8 input, and the no-break space 0xA0
+ * in 8-bit encodings. Only whole characters are recognized.
+ */
+static long thinput_space_len(const char * s, long n, bool at_end, bool utf8)
+{
+  for (long k = 1; (k <= 3) && (k <= n); k++) {
+    const auto * c = reinterpret_cast<const unsigned char *>(at_end ? s + n - k : s);
+    switch (k) {
+      case 1:
+        if ((c[0] < 33) || (!utf8 && (c[0] == 0xA0)))
+          return 1;
+        break;
+      case 2:
+        // U+0085, U+00A0
+        if (utf8 && (c[0] == 0xC2) && ((c[1] == 0x85) || (c[1] == 0xA0)))
+          return 2;
+        break;
+      case 3:
+        if (utf8 && (
+            // U+1680
+            ((c[0] == 0xE1) && (c[1] == 0x9A) && (c[2] == 0x80)) ||
+            // U+2000 to U+200B, U+2028, U+2029, U+202F
+            ((c[0] == 0xE2) && (c[1] == 0x80) && (((c[2] >= 0x80) && (c[2] <= 0x8B)) ||
+              (c[2] == 0xA8) || (c[2] == 0xA9) || (c[2] == 0xAF))) ||
+            // U+205F
+            ((c[0] == 0xE2) && (c[1] == 0x81) && (c[2] == 0x9F)) ||
+            // U+3000
+            ((c[0] == 0xE3) && (c[1] == 0x80) && (c[2] == 0x80)) ||
+            // U+FEFF
+            ((c[0] == 0xEF) && (c[1] == 0xBB) && (c[2] == 0xBF))))
+          return 3;
+        break;
+    }
+  }
+  return 0;
+}
+
+
+/**
  * Therion input file structure.
  */
 class ifile {
@@ -398,6 +443,8 @@ char * thinput::read_line()
   int ln_state = 0;
   bool mline = false;
   long lnlen; //, idx;
+  long splen;
+  bool utf8;
   char * idxptr;
   
   while (ln_state == 0) {
@@ -430,11 +477,12 @@ char * thinput::read_line()
       memmove(this->lnbuffer.get(), this->lnbuffer.get() + 3, strlen(this->lnbuffer.get() + 3) + 1);
 
     // now let's find last non white character
+    utf8 = (this->last_ptr->encoding == TT_UTF_8);
     lnlen = (long)strlen(this->lnbuffer.get());
     idxptr = this->lnbuffer.get() + lnlen - 1;
-    while ((lnlen > 0) && (*idxptr < 33)) {
-      idxptr--;
-      lnlen--;
+    while ((splen = thinput_space_len(this->lnbuffer.get(), lnlen, true, utf8)) > 0) {
+      idxptr -= splen;
+      lnlen -= splen;
     }
     
     // empty line read
@@ -517,9 +565,9 @@ char * thinput::read_line()
     else {
       idxptr = this->linebf.data();
       lnlen = (long)strlen(idxptr);
-      while ((lnlen > 0) && (*idxptr < 33)) {
-        lnlen--;
-        idxptr++;
+      while ((splen = thinput_space_len(idxptr, lnlen, false, utf8)) > 0) {
+        lnlen -= splen;
+        idxptr += splen;
       }
       if (*idxptr == '#')
         continue;
