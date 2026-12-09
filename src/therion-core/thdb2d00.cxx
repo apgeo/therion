@@ -131,7 +131,7 @@ void thdb2d::insert_basic_maps(thdb2dxm * fmap, thmap * map, int mode, int level
 bool thdb2d_compxm(const thdb2dxm * e1, const thdb2dxm * e2)
 {
   if (thisnan(e1->map->z))
-    return true;
+    return !thisnan(e2->map->z);
   if (thisnan(e2->map->z))
     return false;
   return e1->map->z < e2->map->z;

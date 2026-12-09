@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - crash in map export when no map is selected and more than 16 maps exist,
+     some of them of unknown altitude (scraps without survey stations)
 
 --------------------------------------------------------------------------------
 
