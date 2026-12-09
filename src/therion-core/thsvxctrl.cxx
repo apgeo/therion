@@ -279,7 +279,7 @@ void thsvxctrl::write_survey_fix(thdatafix * fixp)
 {
   if (!(thisnan(fixp->x))) {
     fprintf(this->svxf,"*fix\t%ld\t%f\t%f\t%f",fixp->station.id,
-      fixp->x,fixp->y,fixp->z);
+      fixp->x - this->origin_x,fixp->y - this->origin_y,fixp->z);
     if (!(thisnan(fixp->sdx))) {
       fprintf(this->svxf,"\t%f\t%f\t%f",fixp->sdx,fixp->sdy,fixp->sdz);
       if (!(thisnan(fixp->cxy)))
@@ -289,6 +289,16 @@ void thsvxctrl::write_survey_fix(thdatafix * fixp)
     fprintf(this->svxf,"\n");
     this->svxf_ln++;
   }
+}
+
+static bool thsvxctrl_out_of_range(class thdatabase * dbp, double ox, double oy)
+{
+  const double limit = 21474836.47;
+  for (const auto & st : dbp->db1d.station_vec) {
+    if ((fabs(st.x - ox) >= limit) || (fabs(st.y - oy) >= limit) || (fabs(st.z) >= limit))
+      return true;
+  }
+  return false;
 }
 
 void thsvxctrl::process_survey_data(class thdatabase * dbp)
@@ -308,6 +318,28 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
     thtext_inline = false;
 #endif 
     return;
+  }
+
+  // Survex stores coordinates as 32-bit integers in centimetres (about
+  // +-21474 km). If the survey reaches beyond that, write the fixes relative
+  // to the first one, rounded to whole kilometres (x and y only).
+  if (thsvxctrl_out_of_range(dbp, 0.0, 0.0)) {
+    for (auto & obj : dbp->object_list) {
+      if (obj->get_class_id() != TT_DATA_CMD)
+        continue;
+      thdata * fdp = dynamic_cast<thdata*>(obj.get());
+      auto ffi = fdp->fix_list.begin();
+      while ((ffi != fdp->fix_list.end()) && thisnan(ffi->x))
+        ffi++;
+      if (ffi != fdp->fix_list.end()) {
+        this->origin_x = 1000.0 * round(ffi->x / 1000.0);
+        this->origin_y = 1000.0 * round(ffi->y / 1000.0);
+        break;
+      }
+    }
+    if (thsvxctrl_out_of_range(dbp, this->origin_x, this->origin_y))
+      throw thexception("survey coordinates out of range of Survex, built-in loop closure used");
+    thlog(fmt::format("\nsurvex coordinates relative to x = {:.0f}, y = {:.0f}\n", this->origin_x, this->origin_y));
   }
     
   // first create survex file
@@ -434,8 +466,8 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
       case img_LABEL:
         if (sscanf(pimg->label,"%lu",&ss) != 0) {
           stp = & (dbp->db1d.station_vec[ss-1]);
-          stp->x = imgpt.x;
-          stp->y = imgpt.y;
+          stp->x = imgpt.x + this->origin_x;
+          stp->y = imgpt.y + this->origin_y;
           stp->z = imgpt.z;
         }
         break;

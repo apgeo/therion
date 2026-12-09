@@ -62,6 +62,7 @@ class thsvxctrl {
   thdataleg pdl;
 
   double meridian_convergence = 0.0, lastleggridmc = 0.0;
+  double origin_x = 0.0, origin_y = 0.0;  ///< Subtracted from fixes, added to cavern results.
   int lastleggridmccs = 0;
   
   unsigned long svxf_ln;

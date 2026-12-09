@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - with Survex loop closure, coordinates beyond +-21474 km (e.g. eastings
+     with a zone prefix) were wrapped around by 42949 km
 
 --------------------------------------------------------------------------------
 
