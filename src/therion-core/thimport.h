@@ -31,6 +31,8 @@
 
 
 #include "thdataobject.h"
+#include "thmbuffer.h"
+#include <string>
 
 /**
  * import command options tokens.
@@ -115,6 +117,12 @@ class thimport : public thdataobject {
   const char * fname, * filter;
   thobjectsrc mysrc;
   double calib_x, calib_y, calib_z;
+
+  // survey prefix state of station_name(), kept per import
+  std::string sn_bx, sn_prevsurvey;
+  thmbuffer sn_psurv, sn_csurv;
+  long sn_active_survey = 0;
+  class thsurvey * sn_prevpsurvey = nullptr;
 
   /**
    * Standard constructor.

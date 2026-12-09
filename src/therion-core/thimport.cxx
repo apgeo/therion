@@ -277,10 +277,10 @@ const char * thimport::station_name(const char * sn, const char separator, struc
     return sn;
     
   
-  static std::string bx, prevsurvey;
-  static thmbuffer psurv, csurv;
-  static long active_survey;
-  static thsurvey * prevpsurvey;
+  std::string & bx = this->sn_bx, & prevsurvey = this->sn_prevsurvey;
+  thmbuffer & psurv = this->sn_psurv, & csurv = this->sn_csurv;
+  long & active_survey = this->sn_active_survey;
+  thsurvey * & prevpsurvey = this->sn_prevpsurvey;
   long i, l;
   bx = sn;
   const char * buff = bx.c_str(), * rv;

@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - stations of an imported .3d file landed in the survey of a previous
+     import when both files used the same survey prefix
 
 --------------------------------------------------------------------------------
 
