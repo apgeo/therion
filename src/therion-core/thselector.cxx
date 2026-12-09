@@ -35,6 +35,7 @@
 #include "thsurvey.h"
 #include "thscrap.h"
 #include <vector>
+#include <climits>
 #include "thchenc.h"
 #include "thmap.h"
 #include "thparse.h"
@@ -96,6 +97,8 @@ void thselector::parse_selection (bool usid, int nargs, char ** args)
 
       case TT_SELECTOR_RECURSIVE:
         aid++;
+        if (aid >= nargs)
+          throw thexception(fmt::format("missing value -- {}", args[aid - 1]));
         switch (thmatch_token(args[aid],thtt_bool)) {
           case TT_FALSE:
             itm.recursive = false;
@@ -110,34 +113,40 @@ void thselector::parse_selection (bool usid, int nargs, char ** args)
 
       case TT_SELECTOR_COLOR:
         aid++;
+        if (aid >= nargs)
+          throw thexception(fmt::format("missing value -- {}", args[aid - 1]));
         itm.m_color.parse(args[aid]);
         break;
 
       case TT_SELECTOR_MAP_LEVEL:
         aid++;
+        if (aid >= nargs)
+          throw thexception(fmt::format("missing value -- {}", args[aid - 1]));
         thparse_double(sv,dum,args[aid]);
         if ((sv != TT_SV_NUMBER) && (strcmp(args[aid],"basic") == 0)) {
           itm.map_level = -1;
           break;
         }
-        if ((sv != TT_SV_NUMBER) || (dum < 0))
-          throw thexception(fmt::format("invalid map level -- {}", *args));
+        if ((sv != TT_SV_NUMBER) || (dum < 0) || (dum > INT_MAX))
+          throw thexception(fmt::format("invalid map level -- {}", args[aid]));
         if (double(int(dum)) != dum)
-          throw thexception(fmt::format("invalid map level -- {}", *args));
+          throw thexception(fmt::format("invalid map level -- {}", args[aid]));
         itm.map_level = long(dum);
         break;
 
       case TT_SELECTOR_CHAPTER_LEVEL:
         aid++;
+        if (aid >= nargs)
+          throw thexception(fmt::format("missing value -- {}", args[aid - 1]));
         thparse_double(sv,dum,args[aid]);
         if (sv == TT_SV_NAN) {
           itm.chapter_level = -1;
           break;
         }
-        if ((sv != TT_SV_NUMBER) || (dum <= 0))
-          throw thexception(fmt::format("invalid chapter level -- {}", *args));
+        if ((sv != TT_SV_NUMBER) || (dum <= 0) || (dum > INT_MAX))
+          throw thexception(fmt::format("invalid chapter level -- {}", args[aid]));
         if (double(int(dum)) != dum)
-          throw thexception(fmt::format("invalid chapter level -- {}", *args));
+          throw thexception(fmt::format("invalid chapter level -- {}", args[aid]));
         itm.chapter_level = long(dum);
         break;
         

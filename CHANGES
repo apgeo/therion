@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - crash when a `select'/`unselect' option (-recursive, -color, -map-level,
+     -chapter-level) is the last word of the line without its value; invalid
+     level errors now show the offending value instead of the object name
 
 --------------------------------------------------------------------------------
 
