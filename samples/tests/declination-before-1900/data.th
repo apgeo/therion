@@ -1,0 +1,22 @@
+# Georeferenced surveys dated outside of the built-in IGRF model (before
+# 1900). With an explicit declination the model is not needed, so the date
+# must not stop the processing. The 1950 survey uses the model as usual.
+
+survey old
+
+  centreline
+    cs UTM33
+    fix 1 400000 5400000 500
+    date 1890.05.01
+    declination 2 deg
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+  centreline
+    date 1950.05.01
+    data normal from to length compass clino
+    2 3 10 0 0
+  endcentreline
+
+endsurvey

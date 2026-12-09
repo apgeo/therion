@@ -1,0 +1,21 @@
+# The 1890 centreline has an explicit declination, the undated one has not.
+# Undated shots take the declination of the earliest date, which is out of
+# the range of the model, so the undated shot must be reported.
+
+survey old
+
+  centreline
+    cs UTM33
+    fix 1 400000 5400000 500
+    date 1890.05.01
+    declination 2 deg
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+  centreline
+    data normal from to length compass clino
+    2 3 10 0 0
+  endcentreline
+
+endsurvey

@@ -1,0 +1,22 @@
+# Surveys dated after the range of the built-in model: with an explicit
+# declination the model is not needed, so the date must not stop the
+# processing. The 2035 survey uses the extrapolated model.
+
+survey late
+
+  centreline
+    cs UTM33
+    fix 1 400000 5400000 500
+    date 2045.05.01
+    declination 2 deg
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+  centreline
+    date 2035.05.01
+    data normal from to length compass clino
+    2 3 10 0 0
+  endcentreline
+
+endsurvey

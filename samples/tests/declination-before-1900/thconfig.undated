@@ -1,0 +1,6 @@
+encoding utf-8
+
+source undated.th
+
+cs UTM33
+export database -o undated.csv

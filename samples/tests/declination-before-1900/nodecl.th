@@ -1,0 +1,14 @@
+# The same survey without an explicit declination: the declination cannot
+# be computed, so the leg must be reported.
+
+survey old
+
+  centreline
+    cs UTM33
+    fix 1 400000 5400000 500
+    date 1890.05.01
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+endsurvey

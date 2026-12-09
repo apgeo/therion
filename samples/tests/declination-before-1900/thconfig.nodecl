@@ -1,0 +1,6 @@
+encoding utf-8
+
+source nodecl.th
+
+cs UTM33
+export database -o nodecl.csv
