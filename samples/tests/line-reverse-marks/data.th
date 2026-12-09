@@ -1,0 +1,226 @@
+encoding utf-8
+
+# A line with a marked point (first or second) is joined by its mark to a
+# point in another scrap. Reversing the line (-reverse on) or flipping its
+# scrap must not change which line point is joined: each variant must give
+# the same line and point as the plain one (arrows are not reversed by
+# -flip).
+
+survey test
+
+  centreline
+    data normal from to length compass clino
+    1 2 10 0 0
+  endcentreline
+
+  # wall, join to mark on point 0
+  scrap l0s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 0 0 station -name 1
+    point 0 100 station -name 2
+    line wall -id l0
+      -10 0
+      mark m
+      -10 40
+      -10 70
+      -10 100
+    endline
+  endscrap
+
+  scrap p0s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 0 0 station -name 1
+    point 0 100 station -name 2
+    point -30 0 debris -id p0
+  endscrap
+
+  join l0:m p0
+
+  # wall, join to mark on point 0, line reversed
+  scrap l1s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 1000 0 station -name 1
+    point 1000 100 station -name 2
+    line wall -id l1 -reverse on
+      990 0
+      mark m
+      990 40
+      990 70
+      990 100
+    endline
+  endscrap
+
+  scrap p1s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 1000 0 station -name 1
+    point 1000 100 station -name 2
+    point 970 0 debris -id p1
+  endscrap
+
+  join l1:m p1
+
+  # wall, join to mark on point 0, scrap flipped
+  scrap l2s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 2000 0 station -name 1
+    point 2000 100 station -name 2
+    line wall -id l2
+      2010 0
+      mark m
+      2010 40
+      2010 70
+      2010 100
+    endline
+  endscrap
+
+  scrap p2s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 2000 0 station -name 1
+    point 2000 100 station -name 2
+    point 1970 0 debris -id p2
+  endscrap
+
+  join l2:m p2
+
+  # wall, join to mark on point 0, line reversed, scrap flipped
+  scrap l3s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 3000 0 station -name 1
+    point 3000 100 station -name 2
+    line wall -id l3 -reverse on
+      3010 0
+      mark m
+      3010 40
+      3010 70
+      3010 100
+    endline
+  endscrap
+
+  scrap p3s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 3000 0 station -name 1
+    point 3000 100 station -name 2
+    point 2970 0 debris -id p3
+  endscrap
+
+  join l3:m p3
+
+  # wall, join to mark on point 1
+  scrap l4s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 4000 0 station -name 1
+    point 4000 100 station -name 2
+    line wall -id l4
+      3990 0
+      3990 40
+      mark m
+      3990 70
+      3990 100
+    endline
+  endscrap
+
+  scrap p4s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 4000 0 station -name 1
+    point 4000 100 station -name 2
+    point 3970 40 debris -id p4
+  endscrap
+
+  join l4:m p4
+
+  # wall, join to mark on point 1, line reversed
+  scrap l5s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 5000 0 station -name 1
+    point 5000 100 station -name 2
+    line wall -id l5 -reverse on
+      4990 0
+      4990 40
+      mark m
+      4990 70
+      4990 100
+    endline
+  endscrap
+
+  scrap p5s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 5000 0 station -name 1
+    point 5000 100 station -name 2
+    point 4970 40 debris -id p5
+  endscrap
+
+  join l5:m p5
+
+  # wall, join to mark on point 1, scrap flipped
+  scrap l6s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 6000 0 station -name 1
+    point 6000 100 station -name 2
+    line wall -id l6
+      6010 0
+      6010 40
+      mark m
+      6010 70
+      6010 100
+    endline
+  endscrap
+
+  scrap p6s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 6000 0 station -name 1
+    point 6000 100 station -name 2
+    point 5970 40 debris -id p6
+  endscrap
+
+  join l6:m p6
+
+  # wall, join to mark on point 1, line reversed, scrap flipped
+  scrap l7s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 7000 0 station -name 1
+    point 7000 100 station -name 2
+    line wall -id l7 -reverse on
+      7010 0
+      7010 40
+      mark m
+      7010 70
+      7010 100
+    endline
+  endscrap
+
+  scrap p7s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 7000 0 station -name 1
+    point 7000 100 station -name 2
+    point 6970 40 debris -id p7
+  endscrap
+
+  join l7:m p7
+
+  # arrow, join to mark on point 1, scrap flipped
+  scrap l8s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 8000 0 station -name 1
+    point 8000 100 station -name 2
+    line arrow -id l8
+      8010 0
+      8010 40
+      mark m
+      8010 70
+      8010 100
+    endline
+  endscrap
+
+  scrap p8s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 8000 0 station -name 1
+    point 8000 100 station -name 2
+    point 7970 40 debris -id p8
+  endscrap
+
+  join l8:m p8
+
+  # arrow, join to mark on point 1, line reversed, scrap flipped
+  scrap l9s -projection plan -flip horizontal -scale [0 0 100 0 0 0 10 0 m]
+    point 9000 0 station -name 1
+    point 9000 100 station -name 2
+    line arrow -id l9 -reverse on
+      9010 0
+      9010 40
+      mark m
+      9010 70
+      9010 100
+    endline
+  endscrap
+
+  scrap p9s -projection plan -scale [0 0 100 0 0 0 10 0 m]
+    point 9000 0 station -name 1
+    point 9000 100 station -name 2
+    point 8970 40 debris -id p9
+  endscrap
+
+  join l9:m p9
+
+endsurvey

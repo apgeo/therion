@@ -1,0 +1,254 @@
+encoding utf-8
+##XTHERION## xth_me_area_adjust -2 -18 45 219
+
+
+scrap l0s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l0.test
+    2.00 2.00
+    13.39 80.74
+    18.82 139.80
+    21.49 198.85
+  endline
+
+endscrap
+
+scrap p0s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 2.00 debris -id p0.test
+
+endscrap
+
+scrap l1s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l1.test
+    21.49 198.85
+    18.82 139.80
+    13.39 80.74
+    2.00 2.00
+  endline
+
+endscrap
+
+scrap p1s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 2.00 debris -id p1.test
+
+endscrap
+
+scrap l2s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l2.test
+    21.49 198.85
+    18.82 139.80
+    13.39 80.74
+    2.00 2.00
+  endline
+
+endscrap
+
+scrap p2s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 2.00 debris -id p2.test
+
+endscrap
+
+scrap l3s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l3.test
+    2.00 2.00
+    13.39 80.74
+    18.82 139.80
+    21.49 198.85
+  endline
+
+endscrap
+
+scrap p3s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 2.00 debris -id p3.test
+
+endscrap
+
+scrap l4s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l4.test
+    20.54 2.00
+    2.00 80.74
+    12.22 139.80
+    21.16 198.85
+  endline
+
+endscrap
+
+scrap p4s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p4.test
+
+endscrap
+
+scrap l5s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l5.test
+    21.16 198.85
+    12.22 139.80
+    2.00 80.74
+    20.54 2.00
+  endline
+
+endscrap
+
+scrap p5s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p5.test
+
+endscrap
+
+scrap l6s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l6.test
+    21.16 198.85
+    12.22 139.80
+    2.00 80.74
+    20.54 2.00
+  endline
+
+endscrap
+
+scrap p6s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p6.test
+
+endscrap
+
+scrap l7s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line wall -id l7.test
+    20.54 2.00
+    2.00 80.74
+    12.22 139.80
+    21.16 198.85
+  endline
+
+endscrap
+
+scrap p7s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p7.test
+
+endscrap
+
+scrap l8s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line arrow -direction end -id l8.test
+    20.54 2.00
+    2.00 80.74
+    12.22 139.80
+    21.16 198.85
+  endline
+
+endscrap
+
+scrap p8s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p8.test
+
+endscrap
+
+scrap l9s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  line arrow -direction end -id l9.test
+    21.16 198.85
+    12.22 139.80
+    2.00 80.74
+    20.54 2.00
+  endline
+
+endscrap
+
+scrap p9s.test -projection plan -scale [50 2.54 m]
+
+  point 41.37 2.00 station -name 1
+
+  point 41.37 198.85 station -name 2
+
+  point 2.00 80.74 debris -id p9.test
+
+endscrap
+
