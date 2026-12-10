@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+loch:
+ * bugs fixed:
+   - crash when the surface texture in a .lox file cannot be decoded (corrupt
+     JPEG data, or a PNG texture labelled as JPEG)
 
 --------------------------------------------------------------------------------
 

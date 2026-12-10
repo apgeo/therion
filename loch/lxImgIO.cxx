@@ -262,66 +262,26 @@ my_error_exit (j_common_ptr cinfo)
 
 
 /*
- * Sample routine for JPEG decompression.  We assume that the source file name
- * is passed in.  We want to return 1 on success, 0 on error.
+ * Decompress the image into img.  The setjmp() return context lives in this
+ * function, whose frame stays alive while the JPEG library may call
+ * my_error_exit().  Locals of this frame are not used after an error, and
+ * cinfo, infile and img live in the caller.  Returns false on error.
  */
 
-
-GLOBAL(lxImageRGB)
-lxRead_JPEG_file (const char * filename, FILE * infile)
+static bool
+lxRead_JPEG_data (struct jpeg_decompress_struct & cinfo, struct my_error_mgr & jerr,
+                  FILE * infile, lxImageRGB & img)
 {
-  /* This struct contains the JPEG decompression parameters and pointers to
-   * working space (which is allocated as needed by the JPEG library).
-   */
-  struct jpeg_decompress_struct cinfo = {};
-  /* We use our private extension JPEG error handler.
-   * Note that this struct must live as long as the main JPEG parameter
-   * struct, to avoid dangling-pointer problems.
-   */
-  struct my_error_mgr jerr = {};
-  /* More stuff */
-  //FILE * infile;                /* source file */
   JSAMPARRAY buffer;            /* Output row buffer */
   int row_stride;               /* physical row width in output buffer */
 
-  /* In this example we want to open the input file before doing anything else,
-   * so that the setjmp() error recovery below can assume the file is open.
-   * VERY IMPORTANT: use "b" option to fopen() if you are on a machine that
-   * requires it in order to read binary files.
-   */
-
-  if (infile == NULL) {
-    if ((infile = fopen(filename, "rb")) == NULL) {
-      lxImgIOError = "can't open file for input";
-      //fprintf(stderr, "can't open %s\n", filename);
-      return lxImageRGB();
-    }
+  /* Establish the setjmp return context for my_error_exit to use. */
+  if (setjmp(jerr.setjmp_buffer)) {
+    /* If we get here, the JPEG code has signaled an error.
+     * The caller cleans up the JPEG object and closes the input file.
+     */
+    return false;
   }
-
-  /* Step 1: allocate and initialize JPEG decompression object */
-
-  /* We set up the normal JPEG error routines, then override error_exit. */
-  cinfo.err = jpeg_std_error(&jerr.pub);
-  jerr.pub.error_exit = my_error_exit;
-
-  /* Wrap call to setjmp() so its call frame does not contain local variables,
-     which may cause warnings with flag -Wclobbered/-Wextra. */
-  auto setjmp_wrapper = [&jerr, &cinfo, &infile]{
-    /* Establish the setjmp return context for my_error_exit to use. */
-    if (setjmp(jerr.setjmp_buffer)) {
-      /* If we get here, the JPEG code has signaled an error.
-      * We need to clean up the JPEG object, close the input file, and return.
-      */
-      jpeg_destroy_decompress(&cinfo);
-      fclose(infile);
-      lxImgIOError = "error reading JPEG file";
-      return false;
-    }
-    return true;
-  };
-
-  if (!setjmp_wrapper())
-    return lxImageRGB();
 
   /* Now we can initialize the JPEG decompression object. */
   jpeg_create_decompress(&cinfo);
@@ -366,8 +326,6 @@ lxRead_JPEG_file (const char * filename, FILE * infile)
 
   /* Step 6: while (scan lines remain to be read) */
   /*           jpeg_read_scanlines(...); */
-	lxImageRGB img;
-
 	img.width  = cinfo.output_width;
 	img.height = cinfo.output_height;
 
@@ -394,6 +352,53 @@ lxRead_JPEG_file (const char * filename, FILE * infile)
   /* We can ignore the return value since suspension is not possible
    * with the stdio data source.
    */
+  return true;
+}
+
+
+/*
+ * Sample routine for JPEG decompression.  We assume that the source file name
+ * is passed in.  We want to return 1 on success, 0 on error.
+ */
+
+
+GLOBAL(lxImageRGB)
+lxRead_JPEG_file (const char * filename, FILE * infile)
+{
+  /* This struct contains the JPEG decompression parameters and pointers to
+   * working space (which is allocated as needed by the JPEG library).
+   */
+  struct jpeg_decompress_struct cinfo = {};
+  /* We use our private extension JPEG error handler.
+   * Note that this struct must live as long as the main JPEG parameter
+   * struct, to avoid dangling-pointer problems.
+   */
+  struct my_error_mgr jerr = {};
+  /* More stuff */
+  //FILE * infile;                /* source file */
+
+  /* In this example we want to open the input file before doing anything else,
+   * so that the setjmp() error recovery below can assume the file is open.
+   * VERY IMPORTANT: use "b" option to fopen() if you are on a machine that
+   * requires it in order to read binary files.
+   */
+
+  if (infile == NULL) {
+    if ((infile = fopen(filename, "rb")) == NULL) {
+      lxImgIOError = "can't open file for input";
+      //fprintf(stderr, "can't open %s\n", filename);
+      return lxImageRGB();
+    }
+  }
+
+  /* Step 1: allocate and initialize JPEG decompression object */
+
+  /* We set up the normal JPEG error routines, then override error_exit. */
+  cinfo.err = jpeg_std_error(&jerr.pub);
+  jerr.pub.error_exit = my_error_exit;
+
+  lxImageRGB img;
+  bool ok = lxRead_JPEG_data(cinfo, jerr, infile, img);
 
   /* Step 8: Release JPEG decompression object */
 
@@ -406,6 +411,11 @@ lxRead_JPEG_file (const char * filename, FILE * infile)
    * think that jpeg_destroy can do an error exit, but why assume anything...)
    */
   fclose(infile);
+
+  if (!ok) {
+    lxImgIOError = "error reading JPEG file";
+    return lxImageRGB();
+  }
 
   /* At this point you may want to check to see whether any corrupt-data
    * warnings occurred (test whether jerr.pub.num_warnings is nonzero).
