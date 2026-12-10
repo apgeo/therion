@@ -1535,7 +1535,7 @@ void thdata::set_data_data(int nargs, char ** args)
         (this->di_fromdepth && this->di_todepth) || this->di_depthchange);
       break;
     case TT_DATATYPE_CARTESIAN:
-      all_data = this->di_dx || this->di_dy || this->di_dz;
+      all_data = this->di_dx && this->di_dy && this->di_dz;
       break;
     case TT_DATATYPE_NOSURVEY:
       all_data = true;

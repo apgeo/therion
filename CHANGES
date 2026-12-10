@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - cartesian data without all three of easting, northing and altitude are
+     rejected (as by Survex) instead of giving undefined coordinates for all
+     following stations
 
 --------------------------------------------------------------------------------
 
