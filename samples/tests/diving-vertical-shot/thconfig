@@ -1,0 +1,6 @@
+encoding utf-8
+
+source data.th
+
+export model -fmt compass -o model.plt
+export database -fmt csv -o database.csv

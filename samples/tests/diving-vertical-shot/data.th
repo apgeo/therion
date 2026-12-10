@@ -1,0 +1,22 @@
+# Diving shots whose length equals the depth change.
+#
+# 2-3 goes straight down: 4.4 - 1.1 is 3.3000000000000003 in floating point,
+# a hair more than the length 3.3, but within the tolerance of the length
+# check. 5-6 goes straight up the same way (depth change slightly below -3.3).
+# 3-4 has zero length and no depth change. None of them may break the
+# positions of the stations that follow (they must not end up at 0/0/0).
+
+survey diving
+
+  centreline
+    fix 1 0 0 0
+    data diving from to length compass fromdepth todepth
+    1 2 5   0  0   1.1
+    2 3 3.3 0  1.1 4.4
+    3 4 0   0  4.4 4.4
+    4 5 10  90 4.4 4.4
+    5 6 3.3 0  4.4 1.1
+    6 7 10  90 1.1 1.1
+  endcentreline
+
+endsurvey
