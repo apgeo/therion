@@ -1,0 +1,20 @@
+source
+  survey test
+    centreline
+      fix 1 0 0 0
+      data normal from to length compass clino
+      1 2 10 90 0
+      2 3 10 180 0
+    endcentreline
+    surface
+      bitmap surface.png [0 0 -10 -10 3 3 20 20]
+      grid -10 -10 10 10 4 4
+      10 10 10 10
+      10 15 15 10
+      10 15 15 10
+      10 10 10 10
+    endsurface
+  endsurvey
+endsource
+
+export model -o surface.lox
