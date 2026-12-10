@@ -1,0 +1,12 @@
+# Two .3d files with the same survey structure (cave.a) imported into two
+# different surveys. The stations of second.3d must land in s2, not in s1.
+source
+  survey s1
+    import first.3d
+  endsurvey
+  survey s2
+    import second.3d
+  endsurvey
+endsource
+
+export database -o database.csv

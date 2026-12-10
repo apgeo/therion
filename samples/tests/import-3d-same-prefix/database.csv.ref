@@ -1,0 +1,3 @@
+From,To,Length(m),Azimuth(deg),Clino(deg)
+1@a.cave.s1,2@a.cave.s1,10.00,0.00,0.00
+1@a.cave.s2,2@a.cave.s2,10.00,90.00,0.00

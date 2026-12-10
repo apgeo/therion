@@ -1,0 +1,6 @@
+*begin cave
+*begin a
+*fix 1 100 100 100
+  1 2 10 0 0
+*end a
+*end cave
