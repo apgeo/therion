@@ -334,6 +334,7 @@ class thline : public th2ddataobject {
 
   bool reverse;  ///< Whether line should be reversed.
   bool is_closed;  ///< Whether line is closed.
+  bool zero_length_warned;  ///< Whether a zero-length label warning was given.
 
   double m_height; ///< Height of a pit.
 

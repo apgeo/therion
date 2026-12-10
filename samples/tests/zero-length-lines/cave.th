@@ -1,0 +1,96 @@
+encoding utf-8
+
+survey test
+
+  centreline
+    data normal from to length compass clino
+    1 2 10 90 0
+    2 3 10 90 0
+  endcentreline
+
+  scrap s1 -projection plan
+    point 0 0 station -name 1
+    point 100 0 station -name 2
+    point 200 0 station -name 3
+
+    line wall
+      -10 20
+      40 20
+      subtype sand
+      40 20
+      subtype bedrock
+      210 20
+    endline
+    line wall
+      -10 -20
+      210 -20
+    endline
+
+    # all points at one place
+    line pit
+      10 10
+      10 10
+    endline
+    line pit -close on
+      30 10
+      30 10
+    endline
+    line overhang
+      50 10
+      50 10
+    endline
+    line fixed-ladder
+      70 10
+      70 10
+    endline
+    line chimney
+      90 10
+      90 10
+    endline
+    line water-flow
+      110 10
+      110 10
+    endline
+    line slope
+      130 10
+      l-size 5
+      130 10
+      l-size 5
+    endline
+    line rock-border
+      150 10
+      150 10
+    endline
+    line label -text "test"
+      170 10
+      170 10
+    endline
+
+    # shorter than the resolution of the map
+    line pit
+      10 -10
+      10.0001 -10
+    endline
+
+    # a closed curve whose points coincide
+    line fixed-ladder
+      30 -10
+      33 -7 27 -7 30 -10
+    endline
+
+    # a user symbol that walks along a zero-length part of the line
+    line u:test
+      50 -10
+      70 -10
+    endline
+
+    # a small closed line that is not of zero length on the map
+    line arrow
+      90 -10
+      90.0102 -10
+      90 -10
+      90 -10
+    endline
+  endscrap
+
+endsurvey

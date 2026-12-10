@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a map line with all points at one place made MetaPost loop forever or
+     fail; such a line now gets one symbol mark at that place, a label line
+     is left out with a warning
 
 --------------------------------------------------------------------------------
 

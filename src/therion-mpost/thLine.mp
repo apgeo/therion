@@ -29,7 +29,8 @@
 % adjust step according to the length of the path; return at least two steps
 
 vardef adjust_step (expr len, s) =
-  if s <= len/2: len / (floor(len / s))
+  if len < 2epsilon: s  % zero-length path: one step ends the loop
+  elseif s <= len/2: len / (floor(len / s))
   else: len/2 fi
 enddef;
 
@@ -1171,6 +1172,9 @@ def l_fixedladder_SKBB (expr Q) =
   T:=identity;
   path P, P_left, P_right;
   P := punked Q;     % ensure that there is no bezier curve
+  if (cycle P) and (arclength P = 0):  % a closed curve may become a cycle of zero length
+    P := point 0 of P -- point 0 of P;
+  fi;
   pair p_tmp, za, zb;
   len := arclength P;
   dt:=adjust_step(len, 0.3u);
@@ -1185,8 +1189,10 @@ def l_fixedladder_SKBB (expr Q) =
     t := t + dt;
     exitif t > len + 10*epsilon;
   endfor;
-  draw polyline_offset(P,wdth, 90);
-  draw polyline_offset(P,wdth,-90);
+  if len > 0:  % a ladder of zero length is one step, without rails
+    draw polyline_offset(P,wdth, 90);
+    draw polyline_offset(P,wdth,-90);
+  fi;
 enddef;
 
 def l_ropeladder_SKBB (expr P) =

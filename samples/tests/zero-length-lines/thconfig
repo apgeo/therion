@@ -1,0 +1,16 @@
+encoding utf-8
+
+source cave.th
+
+layout test
+  scale 1 200
+  code metapost
+    def l_u_test (expr P) =
+      l_pit_UIS(subpath (0,0) of P);
+    enddef;
+endlayout
+
+export map -o cave.pdf -layout test
+
+#!PROCESS
+#!CLEAN cave.pdf

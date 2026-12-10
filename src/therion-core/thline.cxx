@@ -34,6 +34,7 @@
 #include "thscrap.h"
 #include "thdatabase.h"
 #include "thparse.h"
+#include "therion.h"
 
 #include <fmt/format.h>
 
@@ -46,6 +47,7 @@ thline::thline()
   this->closed = TT_AUTO;
   this->reverse = false;
   this->is_closed = false;
+  this->zero_length_warned = false;
 
   this->csubtype = TT_LINE_SUBTYPE_UNKNOWN;
 
@@ -670,6 +672,35 @@ void thline::preprocess()
   }
 }
 
+// Check whether two points are written as the same MetaPost coordinates
+// (two decimals; compared as numbers, so that -0.00 equals 0.00).
+static bool thline_same_point_mp(class thexpmapmpxs * out, thdb2dpt * a, thdb2dpt * b)
+{
+  char ba[64], bb[64];
+  double ax, ay, bx, by;
+  snprintf(ba, sizeof(ba), "%.2f %.2f", thxmmxst(out, a->xt, a->yt));
+  snprintf(bb, sizeof(bb), "%.2f %.2f", thxmmxst(out, b->xt, b->yt));
+  if ((sscanf(ba, "%lf %lf", &ax, &ay) != 2) || (sscanf(bb, "%lf %lf", &bx, &by) != 2))
+    return(false);
+  return((ax == bx) && (ay == by));
+}
+
+// Check whether the line is a path of zero length for MetaPost: all its
+// points and control points are written as the same point.
+static bool thline_zero_length_mp(class thexpmapmpxs * out, thdb2dlp * lp)
+{
+  thdb2dpt * fp = lp->point;
+  for (lp = lp->nextlp; lp != NULL; lp = lp->nextlp) {
+    if ((lp->cp1 != NULL) && !thline_same_point_mp(out, lp->cp1, fp))
+      return(false);
+    if ((lp->cp2 != NULL) && !thline_same_point_mp(out, lp->cp2, fp))
+      return(false);
+    if (!thline_same_point_mp(out, lp->point, fp))
+      return(false);
+  }
+  return(true);
+}
+
 #define thline_type_export_mp(type,mid) case type: \
   macroid = mid; \
   break;
@@ -697,6 +728,14 @@ bool thline::export_mp(class thexpmapmpxs * out)
   }
 
   if (this->scale_numeric < out->layout->min_symbol_scale) return(false);
+
+  // a closed line of zero length is written as an open path; the line
+  // symbols can not walk along a cycle of zero length (user symbols get
+  // the cycle as before); the flag is restored at the end, as areas and
+  // outlines write the same points as a cycle of their own
+  bool was_closed = this->is_closed;
+  if (this->is_closed && (this->type != TT_LINE_TYPE_U) && (out->file != NULL) && thline_zero_length_mp(out, this->first_point))
+    this->is_closed = false;
 
   switch (this->type) {
     case TT_LINE_TYPE_WALL:
@@ -762,6 +801,14 @@ bool thline::export_mp(class thexpmapmpxs * out)
       if (this->context >= 0)
         macroid = this->context;
       if ((this->text == NULL) || (!out->symset->is_assigned(macroid))) {
+        postprocess = false;
+        break;
+      }
+      // a text can not be set along a path of zero length
+      if (thline_zero_length_mp(out, this->first_point)) {
+        if (!this->zero_length_warned)
+          thwarning(fmt::format("{} -- label line too short to draw at this scale", this->throw_source()));
+        this->zero_length_warned = true;
         postprocess = false;
         break;
       }
@@ -1156,6 +1203,7 @@ bool thline::export_mp(class thexpmapmpxs * out)
     }
   }
 
+  this->is_closed = was_closed;
   th2ddataobject::export_mp_end(out);
   return(false);
 }
