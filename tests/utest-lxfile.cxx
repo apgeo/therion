@@ -36,7 +36,7 @@ TEST_CASE("lxFile::ImportPLT")
         REQUIRE(plt.m_stations.size() == 2);
         CHECK(std::fabs(plt.m_stations.back().m_c[1] - 3.048) < 1e-9);
         REQUIRE(plt.m_shots.size() == 1);
-        CHECK(plt.m_shots.front().m_sectionType == LXFILE_SHOT_SECTION_OVAL);
+        CHECK(plt.m_shots.front().m_sectionType.m_size == LXFILE_SHOT_SECTION_OVAL);
     }
 
     SECTION("no newline at the end")
@@ -46,7 +46,7 @@ TEST_CASE("lxFile::ImportPLT")
         plt.ImportPLT(fn);
         CHECK(plt.m_stations.size() == 2);
         REQUIRE(plt.m_shots.size() == 1);
-        CHECK(plt.m_shots.front().m_sectionType == LXFILE_SHOT_SECTION_OVAL);
+        CHECK(plt.m_shots.front().m_sectionType.m_size == LXFILE_SHOT_SECTION_OVAL);
     }
 
     SECTION("Compass file with tabs, CRLF line ends and an end-of-file mark")
@@ -63,7 +63,7 @@ TEST_CASE("lxFile::ImportPLT")
         plt.ImportPLT(fn);
         CHECK(plt.m_stations.size() == 3);
         REQUIRE(plt.m_shots.size() == 2);
-        CHECK(plt.m_shots.back().m_sectionType == LXFILE_SHOT_SECTION_OVAL);
+        CHECK(plt.m_shots.back().m_sectionType.m_size == LXFILE_SHOT_SECTION_OVAL);
     }
 
     SECTION("blank lines, a short line and a station without passage data")
@@ -76,7 +76,7 @@ TEST_CASE("lxFile::ImportPLT")
         plt.ImportPLT(fn);
         CHECK(plt.m_stations.size() == 2);
         REQUIRE(plt.m_shots.size() == 1);
-        CHECK(plt.m_shots.front().m_sectionType == LXFILE_SHOT_SECTION_NONE);
+        CHECK(plt.m_shots.front().m_sectionType.m_size == LXFILE_SHOT_SECTION_NONE);
     }
 
     std::remove(fn);
