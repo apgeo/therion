@@ -48,6 +48,7 @@
 #include "thparse.h"
 #include "therion.h"
 #include <filesystem>
+#include <cmath>
 
 #include <fmt/format.h>
 
@@ -195,6 +196,14 @@ void thexpmodel::process_db(class thdatabase * dbp)
 }
 
 
+static bool thexpmodel_3d_out_of_range(const thdb1ds & st)
+{
+  // the Survex 3D format stores coordinates as 32-bit integers in centimetres
+  const double limit = 21474836.47;
+  return (std::fabs(st.x) >= limit) || (std::fabs(st.y) >= limit) || (std::fabs(st.z) >= limit);
+}
+
+
 void thexpmodel::export_3d_file(class thdatabase * dbp)
 {
 
@@ -206,6 +215,21 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
     return;
   
   const char * fnm = this->get_output("cave.3d");
+
+  bool out_of_range = false;
+  for(unsigned long k = 0; (!out_of_range) && (k < nlegs); k++) {
+    if (tlegs[k]->survey->is_selected())
+      out_of_range = thexpmodel_3d_out_of_range(dbp->db1d.station_vec[dbp->db1d.station_vec[tlegs[k]->leg->from.id - 1].uid - 1]) ||
+        thexpmodel_3d_out_of_range(dbp->db1d.station_vec[dbp->db1d.station_vec[tlegs[k]->leg->to.id - 1].uid - 1]);
+  }
+  for(const auto & st : dbp->db1d.station_vec) {
+    if ((!out_of_range) && (st.survey->is_selected() || dbp->db1d.station_vec[st.uid - 1].survey->is_selected()))
+      out_of_range = thexpmodel_3d_out_of_range(st);
+  }
+  if (out_of_range) {
+    thwarning(fmt::format("coordinates out of range of the Survex 3D format, file not written -- {}", fnm));
+    return;
+  }
   
 #ifdef THDEBUG
   thprint(fmt::format("\n\nwriting {}\n", fnm));

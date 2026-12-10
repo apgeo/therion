@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - Survex .3d model export with coordinates beyond +-21474 km (e.g. eastings
+     with a zone prefix) is skipped with a warning instead of writing
+     coordinates wrapped around by 42949 km
 
 --------------------------------------------------------------------------------
 
