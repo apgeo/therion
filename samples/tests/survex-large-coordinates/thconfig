@@ -1,0 +1,16 @@
+# Loop closure by Survex (see therion.ini) with coordinates beyond the
+# range of the 32-bit centimetre values in Survex .3d files (21474.83 km).
+source
+  survey large
+    centreline
+      fix 1 33500000 5800000 500
+      data normal from to length compass clino
+      1 2 10 0 0
+      2 3 10 90 0
+      3 4 10 180 0
+      4 1 10 270 0
+    endcentreline
+  endsurvey
+endsource
+
+export database -o database.sql
