@@ -1,0 +1,10 @@
+source
+  survey test -title "Caveð€€€x"
+    centreline
+      data normal from to length compass clino
+      1 2 10 0 0
+    endcentreline
+  endsurvey
+endsource
+
+export database -o test.sql

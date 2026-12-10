@@ -142,6 +142,14 @@ std::string thdecode(int destenc, std::string_view src)
           therror(fmt::format("invalid UTF-8 string -- \"{}\"",src));
         sch += *srcp % 64;
       } 
+      // four byte UTF-8 character (above U+FFFF), never found in the table
+      else if (((*srcp / 8) == 30) && (srcx + 3 < srcln) &&
+               (srcp[1] >= 128) && (srcp[2] >= 128) && (srcp[3] >= 128) &&
+               (((*srcp % 8) != 0) || ((srcp[1] % 64) >= 16))) {
+        sch = 262144 * (*srcp % 8) + 4096 * (srcp[1] % 64) + 64 * (srcp[2] % 64) + srcp[3] % 64;
+        srcp += 3;
+        srcx += 3;
+      }
       
       // longer chars not supported
       else
@@ -153,7 +161,7 @@ std::string thdecode(int destenc, std::string_view src)
       else {
       
         // let's binsearch it's position in the table
-        long a = 0, b = (unsigned long)thdecode_tbl_size, x, ix = -1, r, sv = (unsigned long)sch;
+        long a = 0, b = (unsigned long)thdecode_tbl_size - 1, x, ix = -1, r, sv = (unsigned long)sch;
         while (a <= b) {
           x = (unsigned long)((a + b) / 2);
           r = sv - long(thdecode_tbl_idx[x]);

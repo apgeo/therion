@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - emoji stopped database and shapefile exports and xtherion data with
+     "invalid UTF-8 string"; they are now written as `_'
+   - read past the end of the character table for characters above U+2122
 
 --------------------------------------------------------------------------------
 

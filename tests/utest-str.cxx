@@ -103,6 +103,13 @@ TEST_CASE("thdecode")
 {
     CHECK(thdecode(TT_UTF_8, "äbc") == "\xC3\xA4" "bc");
     CHECK(thdecode(TT_ISO8859_1, "äbc") == "\xE4" "bc");
+    CHECK(thdecode(TT_CP1252, "\xE2\x84\xA2") == "\x99");
+    // characters without a mapping become the undefined character
+    CHECK(thdecode(TT_ISO8859_1, "a\xC4\x8C" "b") == "aCb");
+    CHECK(thdecode(TT_ISO8859_1, "a\xE2\x84\x96" "b") == "a_b");
+    CHECK(thdecode(TT_ISO8859_1, "a\xE2\x88\x9E" "b") == "a_b");
+    CHECK(thdecode(TT_ISO8859_1, "a\xF0\x9F\x98\x80" "b") == "a_b");
+    CHECK(thdecode(TT_ASCII, "\xE2\x88\x9E\xF0\x9F\x98\x80") == "__");
 }
 
 TEST_CASE("thencode")
