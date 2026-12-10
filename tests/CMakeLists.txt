@@ -6,6 +6,7 @@ include(Catch2)
 
 add_executable(utest 
     utest-image.cxx
+    utest-lxfile.cxx
     utest-main.cxx
     utest-proj.cxx
     utest-str.cxx
