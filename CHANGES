@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a symbol type longer than 127 characters before `:' (in a layout symbol
+     option or in -context) overwrote memory; it is now reported as an
+     unknown symbol
 
 --------------------------------------------------------------------------------
 

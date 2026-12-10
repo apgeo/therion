@@ -211,8 +211,10 @@ int thsymbolset_get_id(const char * symclass, const char * symbol)
   int ci = 0, slen = (int)strlen(symbol);
   while((ci < slen) && (symbol[ci] != ':')) ci++;
   if (symbol[ci] == ':') {
-    strncpy(&(types[0]),symbol,ci);
-    types[ci] = 0;
+    // a longer type is cut, as below; it matches no symbol then
+    int tlen = (ci < 127) ? ci : 127;
+    strncpy(&(types[0]),symbol,tlen);
+    types[tlen] = 0;
     strncpy(&(subtypes[0]),&(symbol[ci+1]),127);
   } else {
     strncpy(&(types[0]),symbol,127);
