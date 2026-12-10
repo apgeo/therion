@@ -1,0 +1,12 @@
+encoding utf-8
+
+source cave.th
+
+layout test
+  scale 1 200
+endlayout
+
+export map -o cave.pdf -layout test
+
+#!PROCESS
+#!CLEAN cave.pdf

@@ -77,8 +77,12 @@ vardef polyline_offset(expr p, amount, direction) =
     fi;
     A := 180-(angle(za)-angle(zb));
     R := if i>0: R -- fi
-         if (i=length P) and cycle P: cycle else:
-         point i of P + amount*unitvector(((za+zb)/2) rotated direction)/abs(sind(A/2)) fi;
+         if (i=length P) and cycle P: cycle
+         elseif abs(za+zb) < 0.01:  % the path turns back: square end
+           point i of P + amount*(za + (za rotated direction)) --
+           point i of P + amount*(za - (za rotated direction))
+         else:
+         point i of P + amount*unitvector(((za+zb)/2) rotated direction)/max(abs(sind(A/2)), 0.1) fi;
   endfor;
   R
 enddef;

@@ -1,5 +1,10 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - a fixed-ladder line that turns back on itself made MetaPost fail; the
+     rails at very sharp turns (over about 168 degrees) are now drawn with
+     a limited mitre instead of long spikes
 
 --------------------------------------------------------------------------------
 
