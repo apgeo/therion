@@ -590,6 +590,8 @@ lxFileSizeT lxFileSplitTokens(std::string& str, char ** tokens, lxFileSizeT max_
       tokens[nt] = &*cc;
     }
   }
+  if (inside && (nt < max_tokens))
+    nt++;
   return nt;
 }
 
@@ -712,20 +714,25 @@ void lxFile::ImportPLT(const char * fn)
   tmpSurvey->m_namePtr = this->m_surveysData.AppendStr(sname.c_str());
 
   std::string line;
-  while (!input.eof()) {
-    lxassert(std::getline(input, line));
+  while (std::getline(input, line)) {
     nt = lxFileSplitTokens(line, &(tok[0]), 16);
-    (void)nt;
+    // M and D lines: type, 3 coordinates [, station, P, 4 passage dimensions]
+    if (nt < 4)
+      continue;
     switch (*(tok[0])) {
       case 'M':
       case 'D':
         if (!hasPT && (*(tok[0]) == 'D')) {
           *(tok[0]) = 'M';
         }
-        tok2num(lrud[0],6);PltLrudNaN(lrud[0]);
-        tok2num(lrud[1],9);PltLrudNaN(lrud[1]);
-        tok2num(lrud[2],7);PltLrudNaN(lrud[2]);
-        tok2num(lrud[3],8);PltLrudNaN(lrud[3]);
+        if (nt < 10) {
+          lrud[0] = lrud[1] = lrud[2] = lrud[3] = -999.0;
+        } else {
+          tok2num(lrud[0],6);PltLrudNaN(lrud[0]);
+          tok2num(lrud[1],9);PltLrudNaN(lrud[1]);
+          tok2num(lrud[2],7);PltLrudNaN(lrud[2]);
+          tok2num(lrud[3],8);PltLrudNaN(lrud[3]);
+        }
         lrudOK = lxFileCheckLRUD(lrud[0], lrud[1], lrud[2], lrud[3], 2.0, 5.0);
         if (lrudOK) {
           lrud[0] *= 0.3048;

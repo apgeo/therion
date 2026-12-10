@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+loch:
+ * bugs fixed:
+   - quit without a message when opening a Compass .plt file that ends with
+     a newline; crash on blank or short lines in a .plt file
 
 --------------------------------------------------------------------------------
 
