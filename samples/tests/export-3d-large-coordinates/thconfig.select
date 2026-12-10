@@ -1,0 +1,23 @@
+# Only what is exported counts: a selected survey within the range is
+# written even if another survey of the project is out of it.
+source
+  survey project
+    survey large
+      centreline
+        fix 1 33500000 5800000 500
+        data normal from to length compass clino
+        1 2 10 0 0
+      endcentreline
+    endsurvey
+    survey small
+      centreline
+        fix 1 3500000 5800000 500
+        data normal from to length compass clino
+        1 2 10 0 0
+      endcentreline
+    endsurvey
+  endsurvey
+endsource
+
+select small@project
+export model -fmt survex -o select.3d

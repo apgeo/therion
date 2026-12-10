@@ -1,0 +1,15 @@
+# The Survex .3d format stores coordinates as 32-bit centimetres, so it
+# cannot hold an easting of 33500 km: the file must be skipped with a
+# warning instead of holding a wrapped coordinate (-9449.67 km).
+source
+  survey large
+    centreline
+      fix 1 33500000 5800000 500
+      data normal from to length compass clino
+      1 2 10 0 0
+      2 3 10 90 0
+    endcentreline
+  endsurvey
+endsource
+
+export model -fmt survex -o model.3d
