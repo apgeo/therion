@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * bugs fixed:
+   - lox export: PNG surface bitmaps were labelled as JPEG, which made loch
+     crash when opening the model
 
 --------------------------------------------------------------------------------
 

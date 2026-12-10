@@ -1674,7 +1674,7 @@ void thexpmodel::export_lox_file(class thdatabase * dbp) {
               switch (csrf->pict_type) {
                 case TT_IMG_TYPE_PNG:
                   expf_sfcBmp.m_type = LXFILE_BITMAP_PNG;
-                  [[fallthrough]];
+                  break;
                 default:
                   expf_sfcBmp.m_type = LXFILE_BITMAP_JPEG;
               }
