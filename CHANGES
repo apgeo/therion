@@ -5,6 +5,8 @@ therion:
    - `sketch-warp plaquette' crashed on every scrap with a sketch (since 6.1.7)
    - `sketch-warp plaquette' hung on a repeated shot or back-shot, a zero-length
      leg, a vertical leg in a plan scrap or stations drawn on one spot
+   - `sketch-warp plaquette' crashed after a "bad plaquette" warning (e.g. some
+     extra points, two legs drawn in the same direction)
 
 --------------------------------------------------------------------------------
 

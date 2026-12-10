@@ -844,7 +844,7 @@ namespace therion
       v0.m_y *= v0.m_x * m_dr + (1.0-v0.m_x) * m_dl;
       from.inv_bn_map( v0, ret );
 
-      if ( v0.m_x < MORPH_BD ) {
+      if ( v0.m_x < MORPH_BD && left_ngbh() != NULL ) {
 	    double x = v0.m_x/MORPH_BD;             // x  = 0 .. 1
 	    // double x1 = 1.0 - 2*x + x*x;
 	    double x1 = 1 - x;
@@ -866,7 +866,7 @@ namespace therion
 	    // ret = ( ret + r1 * x1 ) / ( 1.0 + x1 );
 	    ret.m_x = ( ret.m_x + x1 * r1.m_x ) / ( 1 + x1 );
 	    ret.m_y = ( ret.m_y + x1 * r1.m_y ) / ( 1 + x1 );
-      } else if ( 1.0 - v0.m_x < MORPH_BD ) {
+      } else if ( 1.0 - v0.m_x < MORPH_BD && right_ngbh() != NULL ) {
 	    double x = (1.0-v0.m_x)/MORPH_BD;
 	    // double x1 = 1.0 - 2*x + x*x;
 	    double x1 = 1 - x;
@@ -1022,7 +1022,7 @@ namespace therion
       static thvec2 v0, r1, pa;
       double s = to.s_map( p );
       // assert( s >= 0 && s <= 1.0 );
-      if ( s < MORPH_BD ) {
+      if ( s < MORPH_BD && left_ngbh() != NULL ) {
 	double x = s/MORPH_BD;             // x  = 0 .. 1
 	double x1 = 1.0 - 2*x + x*x;     // x1 = 1 .. 0
 	this->left_rotate_to( p, v0, x1 );
@@ -1039,7 +1039,7 @@ namespace therion
 	// ret = ( ret + r1 * x1 ) / ( 1.0 + x1 );
 	ret.m_x = ( (2-x1)* ret.m_x + x1 * r1.m_x ) / 2; // ( 1 + x1 );
 	ret.m_y = ( (2-x1)* ret.m_y + x1 * r1.m_y ) / 2; // ( 1 + x1 );
-      } else if ( 1.0 - s < MORPH_BD ) {
+      } else if ( 1.0 - s < MORPH_BD && right_ngbh() != NULL ) {
 	double x = (1.0-s)/MORPH_BD;
 	// double x1 = 1.0 - x;
 	double x1 = 1.0 - 2*x + x*x;

@@ -19,5 +19,9 @@ scrap s1.test -projection plan -scale [50 2.54 m]
 
   point 198.85 2.00 station -name 7
 
+  point 297.28 159.48 station -name 8
+
+  point 396.69 159.48 station -name 9
+
 endscrap
 

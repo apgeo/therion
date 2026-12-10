@@ -14,6 +14,10 @@ survey test
     3 6 0 0 0
     # 7 is drawn on the spot of 5, but it is 5 m away
     5 7 5 180 0
+    # 8 lies on the leg 2-3, both in the survey and in the sketch
+    2 8 5 90 0
+    # 9 is drawn on the spot of 3
+    2 9 8 45 0
   endcentreline
 
   input cave.th2
