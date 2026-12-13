@@ -9,6 +9,8 @@ loch:
    - crash or very high memory use when opening a .lox file whose record
      counts or sizes do not match the file; such a file is now reported
      as an error
+   - crash when extrapolating missing walls of a model whose shots refer to
+     station numbers that do not exist
 
 --------------------------------------------------------------------------------
 

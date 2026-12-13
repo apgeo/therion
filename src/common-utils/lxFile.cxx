@@ -1009,7 +1009,8 @@ void lxFile::InterpolateMissingLRUD()
   if (this->m_stations.size() == 0) return;
 
   std::map<lxVec, lxFileSizeT> stmap;
-  std::vector<lxFileStation*> osts;
+  std::map<lxFileSizeT, lxFileStation*> osts;
+  std::map<lxFileSizeT, lxFileStation*>::iterator ostf, ostt;
   std::vector<missingStation> stations;
   std::list<missingShot> shots;
   lxFileSizeT ns, i;
@@ -1017,7 +1018,6 @@ void lxFile::InterpolateMissingLRUD()
 
   // 0. vytvorit vector originalnych stations
   lxFileStation_list::iterator osti;
-  osts.resize(this->m_stations.size());
   for (osti = this->m_stations.begin(); osti != this->m_stations.end(); osti++) {
     osts[osti->m_id] = &(*osti);
   }
@@ -1034,8 +1034,14 @@ void lxFile::InterpolateMissingLRUD()
   for (shi = this->m_shots.begin(); shi != this->m_shots.end(); shi++) {
     if (!(shi->GetFlag(LXFILE_SHOT_FLAG_SURFACE) || shi->GetFlag(LXFILE_SHOT_FLAG_DUPLICATE) || shi->GetFlag(LXFILE_SHOT_FLAG_NOT_VISIBLE) || shi->GetFlag(LXFILE_SHOT_FLAG_NOT_LRUD))) {
 
+      // skip shots to stations that do not exist
+      ostf = osts.find(shi->m_from);
+      ostt = osts.find(shi->m_to);
+      if ((ostf == osts.end()) || (ostt == osts.end()))
+        continue;
+
       // from
-      st = osts[shi->m_from];
+      st = ostf->second;
       fp = lxVec(st->m_c[0],st->m_c[1],st->m_c[2]);
       stmi = stmap.find(fp);
       if (stmi == stmap.end()) {
@@ -1049,7 +1055,7 @@ void lxFile::InterpolateMissingLRUD()
       }
 
       // to
-      st = osts[shi->m_to];
+      st = ostt->second;
       tp = lxVec(st->m_c[0],st->m_c[1],st->m_c[2]);
       stmi = stmap.find(tp);
       if (stmi == stmap.end()) {
@@ -1106,9 +1112,13 @@ void lxFile::InterpolateMissingLRUD()
   // 4. interpolovat LRUD vsade kde ho nemame a neni surface
   for (shi = this->m_shots.begin(); shi != this->m_shots.end(); shi++) {
     if (!(shi->GetFlag(LXFILE_SHOT_FLAG_SURFACE) || shi->GetFlag(LXFILE_SHOT_FLAG_DUPLICATE) || shi->GetFlag(LXFILE_SHOT_FLAG_NOT_VISIBLE) || shi->GetFlag(LXFILE_SHOT_FLAG_NOT_LRUD))) {
+      ostf = osts.find(shi->m_from);
+      ostt = osts.find(shi->m_to);
+      if ((ostf == osts.end()) || (ostt == osts.end()))
+        continue;
       if (shi->m_sectionType == LXFILE_SHOT_SECTION_NONE) {
         shi->m_sectionType = LXFILE_SHOT_SECTION_OVAL;
-        st = osts[shi->m_from];
+        st = ostf->second;
         fp = lxVec(st->m_c[0],st->m_c[1],st->m_c[2]);
         i = stmap[fp];
         avg = stations[i].average;
@@ -1116,7 +1126,7 @@ void lxFile::InterpolateMissingLRUD()
         shi->m_fLRUD[1] = avg;
         shi->m_fLRUD[2] = avg;
         shi->m_fLRUD[3] = lxMin(avg, 1.5);
-        st = osts[shi->m_to];
+        st = ostt->second;
         tp = lxVec(st->m_c[0],st->m_c[1],st->m_c[2]);
         i = stmap[tp];
         avg = stations[i].average;
