@@ -1,6 +1,8 @@
 Therion 6.4.2 (in progress):
 
 therion:
+ * new `shotattr' command setting user defined attributes on survey shots,
+   exported to the SHOT_ATTRIBUTE database table and to the shots3D shapefile
  * bugs fixed:
    - a map line with all points at one place made MetaPost loop forever or
      fail; such a line now gets one symbol mark at that place, a label line
