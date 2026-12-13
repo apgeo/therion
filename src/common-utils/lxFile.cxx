@@ -431,18 +431,32 @@ void lxFile::ExportLOX(const char * fn)
 }
 
 
+// Number of bytes a record of the given type takes in the file.
+template <class T> lxFileSizeT lxFileRecordSize()
+{
+  T rec;
+  char buffer[sizeof(T)];
+  lxFileBuff ptr = buffer;
+  return rec.Save(ptr);
+}
+
+
 void lxFile::ImportLOX(const char * fn)
 {
   this->m_error.clear();
 
-  this->m_file = fopen(fn,"rb");
+  // Sizes and counts read from the file are checked against what is left
+  // of it before anything is allocated or read.
+  std::error_code ec;
+  uintmax_t remaining = fs::file_size(fn, ec);
+  this->m_file = ec ? NULL : fopen(fn,"rb");
   if (this->m_file == NULL) {
     this->m_error = "unable to open file for input";
     return;
   }
 
   lxFileChunkHdr chunkHdr;
-  lxFileSizeT i, orig_size, orig_survey_id, orig_station_id;
+  lxFileSizeT i, orig_size, orig_survey_id, orig_station_id, recSize;
   char * tmpPtr, * chunkHdrPtr, * tmpRecsData, chunkHdrBuffer [sizeof(chunkHdr)];
   lxFileSizeT chunkHdrSize;
 
@@ -466,6 +480,7 @@ void lxFile::ImportLOX(const char * fn)
   
     chunkHdrPtr = chunkHdrBuffer;
     chunkHdr.Load(chunkHdrPtr);
+    remaining -= (remaining < chunkHdrSize) ? remaining : chunkHdrSize;
 
     switch (chunkHdr.m_type) {
 
@@ -499,6 +514,13 @@ void lxFile::ImportLOX(const char * fn)
 #define lxFileStartImportItem(impID, impClass, impData) \
       case impID: \
         if (chunkHdr.m_recCount > 0) { \
+          recSize = lxFileRecordSize<impClass>(); \
+          if ((chunkHdr.m_recSize % recSize != 0) || (chunkHdr.m_recSize / recSize != chunkHdr.m_recCount) || \
+              (chunkHdr.m_recSize > remaining) || (chunkHdr.m_dataSize > remaining - chunkHdr.m_recSize)) { \
+            readErr = true; \
+            break; \
+          } \
+          remaining -= uintmax_t(chunkHdr.m_recSize) + chunkHdr.m_dataSize; \
           orig_size = this->impData.m_data.size(); \
           tmpRecsData = new char [chunkHdr.m_recSize]; \
           impClass tmpRec; \
@@ -520,7 +542,8 @@ void lxFile::ImportLOX(const char * fn)
             } \
           } \
           delete [] tmpRecsData; \
-        } \
+        } else if ((chunkHdr.m_recSize != 0) || (chunkHdr.m_dataSize != 0)) \
+          readErr = true; \
         break; 
 
       lxFileStartImportItem(LXFILE_CHUNK_SURVEY, lxFileSurvey, m_surveysData)
@@ -570,6 +593,8 @@ void lxFile::ImportLOX(const char * fn)
   }
 
   fclose(this->m_file);
+  if (readErr)
+    this->m_error = "invalid or damaged file";
 }
 
 

@@ -4,6 +4,12 @@ therion:
  * new `shotattr' command setting user defined attributes on survey shots,
    exported to the SHOT_ATTRIBUTE database table and to the shots3D shapefile
 
+loch:
+ * bugs fixed:
+   - crash or very high memory use when opening a .lox file whose record
+     counts or sizes do not match the file; such a file is now reported
+     as an error
+
 --------------------------------------------------------------------------------
 
 Therion 6.4.1 (2026-11-03):
