@@ -1,5 +1,9 @@
 Therion 6.4.2 (in progress):
 
+therion:
+ * new `shotattr' command setting user defined attributes on survey shots,
+   exported to the SHOT_ATTRIBUTE database table and to the shots3D shapefile
+
 xtherion:
  * bugs fixed:
    - comments and other text following an area in a drawing were lost or moved
