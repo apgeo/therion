@@ -397,22 +397,26 @@ void lxData::Rebuild()
   // walls
   scrapWallsNpt = 0;
   lxFileScrap_list::iterator sw_it;
-  lxFile3Point * sw_pts;
-  lxFile3Angle * sw_tri;
+  const uint8_t * sw_pts, * sw_tri;
+  lxFile3Point sw_pt;
+  lxFile3Angle sw_t;
   for(sw_it = this->m_input.m_scraps.begin(); sw_it != this->m_input.m_scraps.end(); sw_it++) {
 	  if (this->surveys[surveyMap[sw_it->m_surveyId]].m_selected) {
-		sw_pts = (lxFile3Point *) this->m_input.m_scrapsData.GetData(sw_it->m_pointsPtr);
+		sw_pts = this->m_input.m_scrapsData.GetData(sw_it->m_pointsPtr);
 		currentXpt = scrapWallsNpt;
 		for(id1 = 0; id1 < sw_it->m_numPoints; id1++) {
-		  sWpoints->InsertPoint(scrapWallsNpt, sw_pts[id1].m_c[0],  sw_pts[id1].m_c[1],  sw_pts[id1].m_c[2]);
+		  // the data may not be aligned
+		  memcpy(&sw_pt, sw_pts + id1 * sizeof(sw_pt), sizeof(sw_pt));
+		  sWpoints->InsertPoint(scrapWallsNpt, sw_pt.m_c[0],  sw_pt.m_c[1],  sw_pt.m_c[2]);
 		  scrapWallsNpt++;
 		}
-		sw_tri = (lxFile3Angle *) this->m_input.m_scrapsData.GetData(sw_it->m_3AnglesPtr);
+		sw_tri = this->m_input.m_scrapsData.GetData(sw_it->m_3AnglesPtr);
 		for(id1 = 0; id1 < sw_it->m_num3Angles; id1++) {
+		  memcpy(&sw_t, sw_tri + id1 * sizeof(sw_t), sizeof(sw_t));
 		  sWpolys->InsertNextCell(3);
-		  sWpolys->InsertCellPoint(currentXpt + sw_tri[id1].m_v[0]);
-		  sWpolys->InsertCellPoint(currentXpt + sw_tri[id1].m_v[2]);
-		  sWpolys->InsertCellPoint(currentXpt + sw_tri[id1].m_v[1]);
+		  sWpolys->InsertCellPoint(currentXpt + sw_t.m_v[0]);
+		  sWpolys->InsertCellPoint(currentXpt + sw_t.m_v[2]);
+		  sWpolys->InsertCellPoint(currentXpt + sw_t.m_v[1]);
 		}
 	  }
   }
@@ -422,17 +426,19 @@ void lxData::Rebuild()
   // single surface
   surfaceNpt = 0;
   lxFileSurface_list::iterator sf_it = this->m_input.m_surfaces.begin();
-  lxFileDbl * sf_a;
+  const uint8_t * sf_a;
+  lxFileDbl sf_z;
   if (sf_it != this->m_input.m_surfaces.end()) {
-    sf_a = (lxFileDbl *) this->m_input.m_surfacesData.GetData(sf_it->m_dataPtr);
+    sf_a = this->m_input.m_surfacesData.GetData(sf_it->m_dataPtr);
     currentXpt = surfaceNpt;
     nid = 0;
     for(id1 = 0; id1 < sf_it->m_height; id1++) {
       for(id2 = 0; id2 < sf_it->m_width; id2++) {
+        memcpy(&sf_z, sf_a + nid * sizeof(sf_z), sizeof(sf_z));
         spoints->InsertPoint(surfaceNpt, 
           sf_it->m_calib[0] + sf_it->m_calib[2] * double(id2) + sf_it->m_calib[3] * double(id1),  
           sf_it->m_calib[1] + sf_it->m_calib[4] * double(id2) + sf_it->m_calib[5] * double(id1),  
-          sf_a[nid]);
+          sf_z);
         surfaceNpt++;
         nid++;
       }

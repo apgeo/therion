@@ -10,6 +10,9 @@ loch:
      stations that are not there (names, scrap points and triangles,
      surface altitudes, shots with passage dimensions) or with stations
      but no surveys; such a file is now reported as an error
+   - misaligned memory reads of scrap walls and surfaces when building the
+     model, also for files written by therion (undefined behaviour, reported
+     by sanitizers)
 
 --------------------------------------------------------------------------------
 
