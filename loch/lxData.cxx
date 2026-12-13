@@ -514,6 +514,13 @@ void lxData::Rebuild()
     if (y3 < tmp1) tmp1 = y3; else if (y3 > tmp2) tmp2 = y3;
     if (y4 < tmp1) tmp1 = y4; else if (y4 > tmp2) tmp2 = y4;
     y1 = tmp1; y2 = tmp2;
+    // keep the conversions below defined for any calibration
+    tmp1 = double(this->m_textureSurface.image.width) + 1.0;
+    tmp2 = double(this->m_textureSurface.image.height) + 1.0;
+    if (!(x1 >= -1.0)) x1 = -1.0; else if (x1 > tmp1) x1 = tmp1;
+    if (!(x2 >= -1.0)) x2 = -1.0; else if (x2 > tmp1) x2 = tmp1;
+    if (!(y1 >= -1.0)) y1 = -1.0; else if (y1 > tmp2) y1 = tmp2;
+    if (!(y2 >= -1.0)) y2 = -1.0; else if (y2 > tmp2) y2 = tmp2;
     ix1 = int(floor(x1)) - 1; if (ix1 < 0) ix1 = 0;
     iy1 = int(floor(y1)) - 1; if (iy1 < 0) iy1 = 0;
     ix2 = int(ceil(x2)) + 1; if (ix2 > this->m_textureSurface.image.width) ix2 = this->m_textureSurface.image.width;

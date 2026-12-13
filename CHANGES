@@ -13,6 +13,8 @@ loch:
    - misaligned memory reads of scrap walls and surfaces when building the
      model, also for files written by therion (undefined behaviour, reported
      by sanitizers)
+   - undefined conversion when cropping the surface texture of a .lox file
+     whose texture calibration maps the surface far outside the image
 
 --------------------------------------------------------------------------------
 
