@@ -5,6 +5,7 @@
 #include <cstring>
 #include <locale.h>
 #include <map>
+#include <set>
 #include <list>
 #include <fstream>
 #include <filesystem>
@@ -102,9 +103,36 @@ void lxFileData::Copy(lxFileSizeT size, const uint8_t * data)
 }
 
 
-const uint8_t * lxFileData::GetData(lxFileDataPtr ptr)
+// Does the pointer lie inside the data block?
+static bool lxFileDataPtrValid(const lxFileData & data, lxFileDataPtr & ptr)
+{
+  return uint64_t(ptr.m_position) + ptr.m_size <= data.m_data.size();
+}
+
+
+// Does the string start inside the data block and end there with a zero?
+static bool lxFileStringValid(const lxFileData & data, lxFileDataPtr & ptr)
 {
   if (ptr.m_size <= 1)
+    return true;
+  return (ptr.m_position < data.m_data.size()) &&
+    (std::memchr(data.m_data.data() + ptr.m_position, 0, data.m_data.size() - ptr.m_position) != NULL);
+}
+
+
+// Do n items of the given size starting at the pointer lie inside the data block?
+static bool lxFileItemsValid(const lxFileData & data, lxFileDataPtr & ptr, uint64_t n, size_t itemSize)
+{
+  if (n == 0)
+    return true;
+  return (ptr.m_size > 1) && (ptr.m_position <= data.m_data.size()) &&
+    (n <= (data.m_data.size() - ptr.m_position) / itemSize);
+}
+
+
+const uint8_t * lxFileData::GetData(lxFileDataPtr ptr)
+{
+  if ((ptr.m_size <= 1) || (ptr.m_position > this->m_data.size()))
     return NULL;
   else
     return this->m_data.data() + ptr.m_position;
@@ -113,7 +141,7 @@ const uint8_t * lxFileData::GetData(lxFileDataPtr ptr)
 FILE * lxFileData::GetTmpFile(lxFileDataPtr ptr)
 {
   FILE * rf;
-  if (ptr.m_size <= 1)
+  if ((ptr.m_size <= 1) || (!lxFileDataPtrValid(*this, ptr)))
     return NULL;
   rf = tmpfile();
   //rf = fopen("TMPFILE.JPG","wb");
@@ -128,10 +156,84 @@ FILE * lxFileData::GetTmpFile(lxFileDataPtr ptr)
 
 const char * lxFileData::GetString(lxFileDataPtr ptr)
 {
-  if (ptr.m_size <= 1)
+  if ((ptr.m_size <= 1) || (!lxFileStringValid(*this, ptr)))
     return "";
   else
     return reinterpret_cast<const char*>(this->m_data.data()) + ptr.m_position;
+}
+
+
+// Check the references between records and into the data blocks. Records
+// that loch would read outside their data are removed: stations, shots and
+// scraps of a file without surveys, shots of a file without stations, shots
+// with passage dimensions to stations that do not exist, scraps whose points
+// or triangles are not inside the scrap data block or whose triangles use
+// points the scrap does not have, and the surface loch shows if it is larger
+// than its data. Names and the texture loch shows are kept, and shown empty,
+// when they are outside their data.
+// Returns true if anything was removed or found outside its data.
+static bool lxFileCheckRefs(lxFile & f)
+{
+  bool bad = false;
+  size_t orig_count = f.m_stations.size() + f.m_shots.size() + f.m_scraps.size() + f.m_surfaces.size();
+
+  for (lxFileSurvey_list::iterator it = f.m_surveys.begin(); it != f.m_surveys.end(); it++) {
+    if (!(lxFileStringValid(f.m_surveysData, it->m_namePtr) && lxFileStringValid(f.m_surveysData, it->m_titlePtr)))
+      bad = true;
+  }
+  if (f.m_surveys.empty()) {
+    f.m_stations.clear();
+    f.m_shots.clear();
+    f.m_scraps.clear();
+  }
+
+  std::set<lxFileSizeT> ids;
+  for (lxFileStation_list::iterator it = f.m_stations.begin(); it != f.m_stations.end(); it++) {
+    if (!(lxFileStringValid(f.m_stationsData, it->m_namePtr) && lxFileStringValid(f.m_stationsData, it->m_commentPtr)))
+      bad = true;
+    ids.insert(it->m_id);
+  }
+  for (lxFileShot_list::iterator it = f.m_shots.begin(); it != f.m_shots.end();) {
+    if (ids.empty() ||
+        (((ids.count(it->m_from) == 0) || (ids.count(it->m_to) == 0)) && (it->m_sectionType != LXFILE_SHOT_SECTION_NONE) &&
+         !(it->GetFlag(LXFILE_SHOT_FLAG_SURFACE) || it->GetFlag(LXFILE_SHOT_FLAG_SPLAY))))
+      it = f.m_shots.erase(it);
+    else
+      it++;
+  }
+
+  for (lxFileScrap_list::iterator it = f.m_scraps.begin(); it != f.m_scraps.end();) {
+    bool valid = lxFileItemsValid(f.m_scrapsData, it->m_pointsPtr, it->m_numPoints, sizeof(lxFile3Point)) &&
+      lxFileItemsValid(f.m_scrapsData, it->m_3AnglesPtr, it->m_num3Angles, sizeof(lxFile3Angle));
+    for (lxFileSizeT i = 0; valid && (i < it->m_num3Angles); i++) {
+      lxFile3Angle t;
+      std::memcpy(&t, f.m_scrapsData.m_data.data() + it->m_3AnglesPtr.m_position + i * sizeof(t), sizeof(t));
+      for (lxFileSizeT j = 0; j < 3; j++) {
+        if (t.m_v[j] >= it->m_numPoints)
+          valid = false;
+      }
+    }
+    if (valid)
+      it++;
+    else
+      it = f.m_scraps.erase(it);
+  }
+
+  // the surface loch shows
+  while ((!f.m_surfaces.empty()) &&
+         (!lxFileItemsValid(f.m_surfacesData, f.m_surfaces.front().m_dataPtr,
+                            uint64_t(f.m_surfaces.front().m_width) * f.m_surfaces.front().m_height, sizeof(lxFileDbl))))
+    f.m_surfaces.pop_front();
+
+  // the texture loch shows
+  if (!f.m_surfaceBitmaps.empty()) {
+    lxFileSurfaceBitmap & bmp = f.m_surfaceBitmaps.front();
+    if ((bmp.m_surfaceId == 0) && (bmp.m_type == LXFILE_BITMAP_JPEG) &&
+        (bmp.m_dataPtr.m_size > 1) && (!lxFileDataPtrValid(f.m_surfaceBitmapsData, bmp.m_dataPtr)))
+      bad = true;
+  }
+
+  return bad || (f.m_stations.size() + f.m_shots.size() + f.m_scraps.size() + f.m_surfaces.size() != orig_count);
 }
 
 
@@ -568,6 +670,9 @@ void lxFile::ImportLOX(const char * fn)
         readErr = true;
     }
   }
+
+  if (lxFileCheckRefs(*this))
+    this->m_error = "invalid or damaged file";
 
   fclose(this->m_file);
 }
