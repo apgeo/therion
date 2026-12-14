@@ -1,0 +1,21 @@
+encoding utf-8
+
+source
+  survey test -title "Testová jaskyňa"
+    centreline
+      cs UTM33
+      fix 1 400011 5000002 1000
+      station 1 "Vchod<br>Ústí" entrance
+      station 3 "low crawl" continuation
+      data normal from to length compass clino
+      1 2 10  90 -10
+      2 3  8 180 -20
+      3 -  2 270   0
+    endcentreline
+  endsurvey
+endsource
+
+cs UTM33
+
+export model -fmt geojson -o model.geojson
+export model -disable splay-shots -o model-nosplay.geojson

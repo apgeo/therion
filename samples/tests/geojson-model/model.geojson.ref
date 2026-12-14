@@ -1,0 +1,12 @@
+{
+"type": "FeatureCollection",
+"name": "Testová jaskyňa",
+"features": [
+{"type": "Feature", "properties": {"kind": "station", "name": "1", "survey": "test", "comment": "Vchod Ústí", "entrance": true, "fixed": true, "continuation": false, "surface": false}, "geometry": {"type": "Point", "coordinates": [13.72810653, 45.14641243, 1000.00]}},
+{"type": "Feature", "properties": {"kind": "station", "name": "2", "survey": "test", "comment": null, "entrance": false, "fixed": false, "continuation": false, "surface": false}, "geometry": {"type": "Point", "coordinates": [13.72823178, 45.14641243, 998.26]}},
+{"type": "Feature", "properties": {"kind": "station", "name": "3", "survey": "test", "comment": "low crawl", "entrance": false, "fixed": false, "continuation": true, "surface": false}, "geometry": {"type": "Point", "coordinates": [13.72823178, 45.14634477, 995.53]}},
+{"type": "Feature", "properties": {"kind": "shot", "survey": "test", "from": "1@test", "to": "2@test", "surface": false, "duplicate": false, "approximate": false, "splay": false, "artificial": false}, "geometry": {"type": "LineString", "coordinates": [[13.72810653, 45.14641243, 1000.00], [13.72823178, 45.14641243, 998.26]]}},
+{"type": "Feature", "properties": {"kind": "shot", "survey": "test", "from": "2@test", "to": "3@test", "surface": false, "duplicate": false, "approximate": false, "splay": false, "artificial": false}, "geometry": {"type": "LineString", "coordinates": [[13.72823178, 45.14641243, 998.26], [13.72823178, 45.14634477, 995.53]]}},
+{"type": "Feature", "properties": {"kind": "shot", "survey": "test", "from": "3@test", "to": null, "surface": false, "duplicate": false, "approximate": false, "splay": true, "artificial": false}, "geometry": {"type": "LineString", "coordinates": [[13.72823178, 45.14634477, 995.53], [13.72820635, 45.14634477, 995.53]]}}
+]
+}
