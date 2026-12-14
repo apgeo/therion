@@ -734,6 +734,12 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
      \hfil\break
      selects which features to export, if the format supports it. Surface
      is currently exported in |therion| format only.
+  * \NEW{6.4.2}|altitude-mode <(ground)/absolute>| = set how Google Earth places
+    the |kml| model: |ground| clamps it to the terrain surface, |absolute| puts
+    it at the surveyed altitude. Parts below the terrain surface are then hidden
+    by it, unless the terrain layer is switched off or made transparent in the
+    viewer. Altitudes are written as surveyed (no vertical datum conversion is
+    done) and Google Earth takes them as heights above mean sea level.
   * |wall-source <maps/centerline/all/splays>| = set source data for passage
     wall modeling.
 
@@ -761,6 +767,11 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
   * |layout <id>| = use predefined map or atlas layout.
   * |layout-xxx| = where |xxx| stands for other layout options. Using this
     you can change some layout properties directly within the export command.
+  * \NEW{6.4.2}|altitude-mode <(ground)/absolute>| = set how Google Earth places
+    the |kml| map: |ground| clamps it to the terrain surface, |absolute| draws
+    each scrap flat at the mean altitude of its survey stations (see the same
+    option for the model export). Scraps without survey stations stay clamped
+    to the terrain.
   * |encoding/enc <encoding>| = set output encoding
 
   {\it common for lists:}\Nobreak

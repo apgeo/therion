@@ -57,6 +57,7 @@ thexpmodel::thexpmodel() {
   this->items = TT_EXPMODEL_ITEM_ALL;
   this->wallsrc = TT_WSRC_ALL;
   this->encoding = TT_UTF_8;
+  this->altitude_mode = TT_EXP_ALTMODE_GROUND;
 }
 
 thexpmodel::~thexpmodel() {
@@ -76,6 +77,16 @@ void thexpmodel::parse_options(int & argx, int nargs, char ** args)
       this->format = thmatch_token(args[argx], thtt_expmodel_fmt);
       if (this->format == TT_EXPMODEL_FMT_UNKNOWN)
         throw thexception(std::format("unknown format -- \"{}\"", args[argx]));
+      argx++;
+      break;
+
+    case TT_EXPMODEL_OPT_ALTMODE:
+      argx++;
+      if (argx >= nargs)
+        throw thexception(std::format("missing altitude mode -- \"{}\"",args[optx]));
+      this->altitude_mode = thmatch_token(args[argx], thtt_exp_altmode);
+      if (this->altitude_mode == TT_EXP_ALTMODE_UNKNOWN)
+        throw thexception(std::format("unknown altitude mode -- \"{}\"", args[argx]));
       argx++;
       break;
 
@@ -1997,6 +2008,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
   double x, y, z;
   thdb1ds * station;
   size_t nstat = db->db1d.station_vec.size(), i;
+  const char * altmode = (this->altitude_mode == TT_EXP_ALTMODE_ABSOLUTE) ? "<altitudeMode>absolute</altitudeMode>" : "";
 
   // Export entrances
   if ((this->items & TT_EXPMODEL_ITEM_ENTRANCES) != 0) {
@@ -2008,7 +2020,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
         fprintf(out, "<Placemark>\n");
         fprintf(out, "<styleUrl>#ThEntranceIcon</styleUrl>");
         fprintf(out, "<name><![CDATA[%s]]></name>\n", ths2txt(station->get_label(), layout->lang).c_str());
-        fprintf(out, "<Point> <coordinates>%.14f,%.14f,%.14f</coordinates> </Point>\n", x / THPI * 180.0, y / THPI * 180.0, z);
+        fprintf(out, "<Point> %s<coordinates>%.14f,%.14f,%.14f</coordinates> </Point>\n", altmode, x / THPI * 180.0, y / THPI * 180.0, z);
         fprintf(out, "</Placemark>\n");
       }
     }
@@ -2034,7 +2046,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
         if (cur_st != last_st) {
           if (numst > 0)
             fprintf(out,"</coordinates></LineString>\n");
-          fprintf(out,"<LineString><coordinates>\n");
+          fprintf(out,"<LineString>%s<coordinates>\n", altmode);
           thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
             dbp->db1d.station_vec[cur_st].x, dbp->db1d.station_vec[cur_st].y, dbp->db1d.station_vec[cur_st].z,
             x, y, z);
@@ -2093,6 +2105,7 @@ void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
       case TT_DATA_CMD: {
         unsigned long last_st = 0, cur_st = 0, numst = 0;
         double x, y, z;
+        const char * altmode = (this->altitude_mode == TT_EXP_ALTMODE_ABSOLUTE) ? "<altitudeMode>absolute</altitudeMode>" : "";
         bool first_station = true;
         thdataleg_list::iterator legs;
         thdata * survdata = dynamic_cast<thdata*>(obj);
@@ -2116,7 +2129,7 @@ void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
               first_station = false;
               if (numst > 0)
                 fprintf(out, "\n</coordinates></LineString>\n");
-              fprintf(out, "<LineString><coordinates>\n");
+              fprintf(out, "<LineString>%s<coordinates>\n", altmode);
               thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
                 db->db1d.station_vec[cur_st].x, db->db1d.station_vec[cur_st].y, db->db1d.station_vec[cur_st].z,
                 x, y, z);
@@ -2124,7 +2137,7 @@ void thexpmodel::export_kml_survey_file(FILE * out, thsurvey * surv)
               numst = 1;
             }
             if (numst == 0)
-              fprintf(out,"<LineString><coordinates>\n");
+              fprintf(out,"<LineString>%s<coordinates>\n", altmode);
             last_st = db->db1d.station_vec[legs->to.id - 1].uid - 1;
             thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
               db->db1d.station_vec[last_st].x, db->db1d.station_vec[last_st].y, db->db1d.station_vec[last_st].z,

@@ -109,6 +109,7 @@ thexpmap::thexpmap() {
   this->layoutstr = "";
   this->projptr = NULL;
   this->encoding = TT_UTF_8;
+  this->altitude_mode = TT_EXP_ALTMODE_GROUND;
 }
 
 thexpmap::~thexpmap() {
@@ -247,6 +248,16 @@ void thexpmap::parse_options(int & argx, int nargs, char ** args)
       } else {
         this->items &= (~utmp);
       }
+      argx++;
+      break;
+
+    case TT_EXPMAP_OPT_ALTMODE:
+      argx++;
+      if (argx >= nargs)
+        throw thexception(std::format("missing altitude mode -- \"{}\"",args[optx]));
+      this->altitude_mode = thmatch_token(args[argx], thtt_exp_altmode);
+      if (this->altitude_mode == TT_EXP_ALTMODE_UNKNOWN)
+        throw thexception(std::format("unknown altitude mode -- \"{}\"", args[argx]));
       argx++;
       break;
 

@@ -41,6 +41,7 @@
 enum {
   TT_EXPMODEL_OPT_UNKNOWN = 0,  ///< Unknown option
   TT_EXPMODEL_OPT_FORMAT,  ///< Output option.
+  TT_EXPMODEL_OPT_ALTMODE,  ///< KML altitude mode.
   TT_EXPMODEL_OPT_ENABLE,  ///< Output option.
   TT_EXPMODEL_OPT_DISABLE,  ///< Output option.
   TT_EXPMODEL_OPT_WALLSRC,  ///< Output option.
@@ -53,6 +54,7 @@ enum {
  */
  
 static const thstok thtt_expmodel_opt[] = {
+  {"-altitude-mode", TT_EXPMODEL_OPT_ALTMODE},
   {"-disable", TT_EXPMODEL_OPT_DISABLE},
   {"-enable", TT_EXPMODEL_OPT_ENABLE},
   {"-enc", TT_EXPMODEL_OPT_ENCODING},
@@ -181,6 +183,8 @@ class thexpmodel : public thexport {
 
   unsigned items,
     wallsrc;
+
+  int altitude_mode;  ///< KML altitude mode.
 
   bool is_leg_exported(class thdb1dl * l); ///< Whether to export leg.
 

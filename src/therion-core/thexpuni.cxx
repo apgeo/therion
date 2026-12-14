@@ -480,6 +480,8 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
       thT("title cave depth",layout->lang), layout->units.format_length(cavedepth), layout->units.format_i18n_length_units(),
       ths2txt(this->layout->doc_comment, this->layout->lang).c_str());
 
+  const char * altmode = (this->altitude_mode == TT_EXP_ALTMODE_ABSOLUTE) ? "<altitudeMode>absolute</altitudeMode>" : "";
+
   // Export entrances
   if ((this->items & TT_EXPMODEL_ITEM_ENTRANCES) != 0) {
     double x, y, z;
@@ -493,7 +495,7 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
         fprintf(out, "<Placemark>\n");
         fprintf(out, "<styleUrl>#ThEntranceIcon</styleUrl>");
         fprintf(out, "<name><![CDATA[%s]]></name>\n", ths2txt(station->comment, layout->lang).c_str());
-        fprintf(out, "<Point> <coordinates>%.14f,%.14f,%.14f</coordinates> </Point>\n", x / THPI * 180.0, y / THPI * 180.0, z);
+        fprintf(out, "<Point> %s<coordinates>%.14f,%.14f,%.14f</coordinates> </Point>\n", altmode, x / THPI * 180.0, y / THPI * 180.0, z);
         fprintf(out, "</Placemark>\n");
       }
     }
@@ -540,7 +542,11 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
             scrap = dynamic_cast<thscrap*>(cmi->object);
             xu.parse_scrap(scrap);
             if (!xu.m_part_list.empty()) {
-              fprintf(out,"<Polygon>\n");
+              // With absolute altitudes, each scrap is drawn flat at the mean altitude of its stations.
+              bool scrapabs = (this->altitude_mode == TT_EXP_ALTMODE_ABSOLUTE) && !thisnan(scrap->z);
+              const char * scrapaltmode = scrapabs ? "<altitudeMode>absolute</altitudeMode>\n" : "";
+              double scrapz = scrapabs ? scrap->z + prj->rshift_z : 0.0;
+              fprintf(out,"<Polygon>\n%s", scrapaltmode);
               first_outer = true;
               std::list<thexpuni_part>::iterator it;
               std::list<thexpuni_data>::iterator ip;
@@ -548,7 +554,7 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
               for(it = xu.m_part_list.begin(); it != xu.m_part_list.end(); it++) {
                 if (it->m_outer) {
                   if (!first_outer) {
-                      fprintf(out,"</Polygon>\n<Polygon>\n");
+                      fprintf(out,"</Polygon>\n<Polygon>\n%s", scrapaltmode);
                   }
                   fprintf(out,"<outerBoundaryIs>\n");
                   first_outer = false;
@@ -558,13 +564,13 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
                 for(ip = it->m_point_list.begin(); ip != it->m_point_list.end(); ip++) {
                   thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
                     ip->m_x, ip->m_y, scrap->z, x, y, z);
-                  fprintf(out, "\t%.14f,%.14f,%.14f ", x / THPI * 180.0, y / THPI * 180.0, 0.0);
+                  fprintf(out, "\t%.14f,%.14f,%.14f ", x / THPI * 180.0, y / THPI * 180.0, scrapz);
                 }
                 if (!it->m_point_list.empty()) {
                 	ip = it->m_point_list.begin();
                     thcs2cs(thcfg.outcs, TTCS_LONG_LAT,
                       ip->m_x, ip->m_y, scrap->z, x, y, z);
-                    fprintf(out, "\t%.14f,%.14f,%.14f ", x / THPI * 180.0, y / THPI * 180.0, 0.0);
+                    fprintf(out, "\t%.14f,%.14f,%.14f ", x / THPI * 180.0, y / THPI * 180.0, scrapz);
                 }
                 fprintf(out,"</coordinates>\n</LinearRing>\n");
 

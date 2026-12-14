@@ -46,6 +46,7 @@ enum {
   TT_EXPMAP_OPT_ENCODING,  ///< Output encoding.
   TT_EXPMAP_OPT_ENABLE,  ///< Output option.
   TT_EXPMAP_OPT_DISABLE,  ///< Output option.
+  TT_EXPMAP_OPT_ALTMODE,  ///< KML altitude mode.
 };
 
 
@@ -54,6 +55,7 @@ enum {
  */
  
 static const thstok thtt_expmap_opt[] = {
+  {"-altitude-mode", TT_EXPMAP_OPT_ALTMODE},
   {"-disable", TT_EXPMAP_OPT_DISABLE},
   {"-enable", TT_EXPMAP_OPT_ENABLE},
   {"-enc", TT_EXPMAP_OPT_ENCODING},
@@ -201,6 +203,8 @@ class thexpmap : public thexport {
   std::string layoutopts;  ///< Layout options buffer.
 
   unsigned items;  ///< Item types to be exported (As of 29/11/2016 affects only KML entrances)
+
+  int altitude_mode;  ///< KML altitude mode.
   
   void export_xvi(class thdb2dprj * prj);
   void export_th2(class thdb2dprj * prj);

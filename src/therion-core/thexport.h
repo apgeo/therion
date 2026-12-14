@@ -57,6 +57,28 @@ static const thstok thtt_exp_opt[] = {
 };
 
 
+/**
+ * KML altitude modes.
+ */
+
+enum {
+  TT_EXP_ALTMODE_UNKNOWN = 0,  ///< Unknown mode
+  TT_EXP_ALTMODE_GROUND,  ///< Clamped to the ground (KML default).
+  TT_EXP_ALTMODE_ABSOLUTE,  ///< Altitude above sea level.
+};
+
+
+/**
+ * KML altitude modes parsing table.
+ */
+
+static const thstok thtt_exp_altmode[] = {
+  {"absolute", TT_EXP_ALTMODE_ABSOLUTE},
+  {"ground", TT_EXP_ALTMODE_GROUND},
+  {NULL, TT_EXP_ALTMODE_UNKNOWN}
+};
+
+
 class thexport_output_crc {
   public:
 	std::string fnm;
