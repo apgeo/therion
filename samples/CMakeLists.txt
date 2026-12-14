@@ -91,16 +91,22 @@ function(therion_add_sample_with_ref SAMPLE_NAME THCONFIG)
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     )
 
+    # A single target runs therion; the diff targets depend on it. With the
+    # Makefile generators, each target that lists the outputs in its DEPENDS
+    # would run the command separately, in parallel with the others.
+    therion_make_files_lists(OUTPUTS ${SAMPLE_OUTPUT}) # make helper lists of files in src and build dirs
+    add_custom_target(_samples-run-ref-${SAMPLE_NAME} DEPENDS ${OUTPUTS_BIN})
+
     foreach(OUTFILE IN LISTS SAMPLE_OUTPUT)
         set(TARGET_NAME _samples-verify-ref-${SAMPLE_NAME}--${OUTFILE})
 
         add_custom_target(
             ${TARGET_NAME}
-            DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/${OUTFILE}
             COMMAND diff -ub ${OUTFILE} ${CMAKE_CURRENT_SOURCE_DIR}/${OUTFILE}.ref
             WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
         )
 
+        add_dependencies(${TARGET_NAME} _samples-run-ref-${SAMPLE_NAME})
         add_dependencies(samples-verify-ref ${TARGET_NAME})
     endforeach()
 endfunction()
