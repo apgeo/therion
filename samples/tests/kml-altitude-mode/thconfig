@@ -1,0 +1,8 @@
+# KML exports with the cave at its surveyed altitude.
+source data.th
+cs EPSG:3857
+export model -fmt kml -altitude-mode absolute -o model.kml
+export map -fmt kml -altitude-mode absolute -o map.kml
+# The default output, without altitudeMode.
+export model -fmt kml -o model-default.kml
+export map -fmt kml -o map-default.kml

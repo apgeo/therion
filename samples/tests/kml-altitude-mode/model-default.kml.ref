@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://earth.google.com/kml/2.0">
+<Folder>
+<Style id="ThSurveyLine"> <LineStyle> <color>ffffff00</color> <width>1</width> </LineStyle> </Style>
+<Style id="ThSurveyLineSurf"> <LineStyle> <color>ffcccccc</color> <width>1</width> </LineStyle> </Style>
+<Style id="ThEntranceIcon"> <IconStyle> <Icon> <href>https://therion.speleo.sk/downloads/KmlIconEntrance.png</href> </Icon> <hotSpot x="0.5" y="0" xunits="fraction" yunits="fraction" /> </IconStyle> </Style>
+<Icon> <href>https://therion.speleo.sk/downloads/KmlIconModel.png</href> </Icon>
+<name><![CDATA[Test Cave]]></name>
+<description><![CDATA[Length 25 m<br>Depth 15 m]]></description>
+<Placemark>
+<styleUrl>#ThEntranceIcon</styleUrl><name><![CDATA[Test entrance]]></name>
+<Point> <coordinates>0.00898315284120,0.01796630538796,450.00000000000000</coordinates> </Point>
+</Placemark>
+<Placemark>
+<name>Surface legs</name>
+<styleUrl>#ThSurveyLineSurf</styleUrl>
+<MultiGeometry>
+<LineString><coordinates>
+	0.00898315284120,0.01796630538796,450.00000000000000 	0.00880348978437,0.01796630538796,455.00000000000000 </coordinates></LineString>
+</MultiGeometry>
+</Placemark>
+<Placemark>
+<name>1</name>
+<styleUrl>#ThSurveyLine</styleUrl>
+<MultiGeometry>
+<LineString><coordinates>
+	0.00898315284120,0.01796630538796,450.00000000000000 	0.00898315284120,0.01805613691194,440.00000000000000 	0.00907298436961,0.01805613691194,435.00000000000000 
+</coordinates></LineString>
+</MultiGeometry>
+</Placemark>
+</Folder>
+</kml>
