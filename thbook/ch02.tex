@@ -1993,6 +1993,20 @@ XTherion doesn't do any syntax checking; it only writes drawn objects with their
 attributes to a text file. Any errors are detected only when you process these
 files with Therion.
 
+\NEW{6.4.2}Lines without any point and areas without any border line may be left in
+the map by mistake (e.g. after inserting a line and pressing Esc at once). They are
+written to the file, and some of them make the compilation fail later. When the map
+file is saved (Save, Save as, the save before a compilation started with F9) or closed,
+XTherion looks for such empty objects. If there are any, a dialog shows how many of each
+kind were found and asks whether to delete them first. Answering `No' saves the file as
+it is (the same objects are not asked about again), `Cancel' does not save it. The
+deletion is a single step which can be undone.
+When saving, the line or area border being drawn at that moment is left alone; when
+closing the file it is checked as well. The periodic automatic save does not ask, but
+the question is asked at the next save or when the file is closed. To look at the empty
+objects before deciding use {\it Edit $\to$ Select next empty object}, which selects them
+one after another. Lines with a single point are not considered empty.
+
 TIP: Entering symbols of the same type at once saves you a lot of time
 because you need not to change the symbol type and fill options for each new symbol.
 {\it Options} box preserves the old value and it's enough to change a few

@@ -4,6 +4,11 @@ therion:
  * new `shotattr' command setting user defined attributes on survey shots,
    exported to the SHOT_ATTRIBUTE database table and to the shots3D shapefile
 
+xtherion:
+ * the map editor offers to delete empty lines (without points) and areas
+   (without border lines) when saving a file, and can select them one by one
+   (Edit - Select next empty object) [#369, #380, #456]
+
 --------------------------------------------------------------------------------
 
 Therion 6.4.1 (2026-11-03):
