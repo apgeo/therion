@@ -1,0 +1,4 @@
+# Stations that cannot be converted get NULL coordinates (and a warning).
+source ../data.th
+cs UTM33
+export database -cs farside -o farside.sql

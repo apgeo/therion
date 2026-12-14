@@ -1,0 +1,7 @@
+# Station coordinates in the database export in other coordinate systems.
+source data.th
+cs UTM33
+export database -cs long-lat -o long-lat.sql
+export database -cs lat-long -o lat-long.sql
+export database -cs EPSG:3857 -o s-merc.sql
+export database -cs long-lat -o long-lat.csv

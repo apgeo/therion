@@ -1,0 +1,12 @@
+encoding utf-8
+
+survey test -title "Test Cave"
+  centreline
+    cs UTM33
+    fix 1 450000 5500000 600
+    station 1 "Test entrance" entrance
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 10 90 -90
+  endcentreline
+endsurvey
