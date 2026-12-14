@@ -163,6 +163,7 @@ void thexpmodel::process_db(class thdatabase * dbp)
     set_format_by_extension(".lox", TT_EXPMODEL_FMT_LOCH);
     set_format_by_extension(".shp", TT_EXPMODEL_FMT_SHP);
     set_format_by_extension(".kml", TT_EXPMODEL_FMT_KML);
+    set_format_by_extension(".geojson", TT_EXPMODEL_FMT_GEOJSON);
   }  
   switch (this->format) {
     case TT_EXPMODEL_FMT_LOCH:
@@ -191,6 +192,9 @@ void thexpmodel::process_db(class thdatabase * dbp)
       break;
     case TT_EXPMODEL_FMT_KML:
       this->export_kml_file(dbp);
+      break;
+    case TT_EXPMODEL_FMT_GEOJSON:
+      this->export_geojson_file(dbp);
       break;
   }
 }

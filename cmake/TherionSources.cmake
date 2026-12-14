@@ -33,6 +33,7 @@ set(THERION_SOURCES
     ${CMAKE_SOURCE_DIR}/src/therion-core/therion.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thexception.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thexpdb.cxx
+    ${CMAKE_SOURCE_DIR}/src/therion-core/thexpgeojson.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thexpmap.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thexpmodel.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thexport.cxx

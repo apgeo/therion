@@ -117,6 +117,7 @@ enum {
   TT_EXPMODEL_FMT_DXF,  ///< dxf
   TT_EXPMODEL_FMT_SHP,  ///< esri shapefile
   TT_EXPMODEL_FMT_KML,  ///< google earth format
+  TT_EXPMODEL_FMT_GEOJSON,  ///< geojson
 };
 
 
@@ -130,6 +131,7 @@ static const thstok thtt_expmodel_fmt[] = {
   {"compass", TT_EXPMODEL_FMT_COMPASS},
   {"dxf", TT_EXPMODEL_FMT_DXF},
   {"esri", TT_EXPMODEL_FMT_SHP},
+  {"geojson", TT_EXPMODEL_FMT_GEOJSON},
   {"kml", TT_EXPMODEL_FMT_KML},
   {"loch", TT_EXPMODEL_FMT_LOCH},
   {"shapefile", TT_EXPMODEL_FMT_SHP},
@@ -203,6 +205,8 @@ class thexpmodel : public thexport {
   void export_kml_file(class thdatabase * dbp);  ///< Export kml file.
 
   void export_kml_survey_file(FILE * out, thsurvey * surv);  ///< Helper function to export part of the survey tree
+
+  void export_geojson_file(class thdatabase * dbp);  ///< Export geojson file.
 
   public:
   
