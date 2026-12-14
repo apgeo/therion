@@ -650,6 +650,139 @@ std::string thdecode_mp(std::string_view src)
   return result;
 }
 
+std::string thdecode_xml(std::string_view src)
+{
+  std::string result;
+  result.reserve(src.length());
+
+  size_t i = 0;
+  const size_t n = src.length();
+  while (i < n)
+  {
+    const unsigned char c = static_cast<unsigned char>(src[i]);
+    if (c < 0x80) {
+      switch (c) {
+        case '&':
+          result += "&amp;";
+          break;
+        case '<':
+          result += "&lt;";
+          break;
+        case '>':
+          result += "&gt;";
+          break;
+        case '"':
+          result += "&quot;";
+          break;
+        case '\'':
+          result += "&apos;";
+          break;
+        default:
+          // other control characters are not allowed in XML 1.0
+          if ((c >= 32) || (c == '\t') || (c == '\n') || (c == '\r'))
+            result += static_cast<char>(c);
+          break;
+      }
+      i++;
+      continue;
+    }
+    // multi-byte UTF-8 sequence
+    size_t len = 0;
+    unsigned long cp = 0;
+    if ((c >= 0xC2) && (c <= 0xDF)) {
+      len = 2;
+      cp = c & 0x1FUL;
+    } else if ((c >= 0xE0) && (c <= 0xEF)) {
+      len = 3;
+      cp = c & 0x0FUL;
+    } else if ((c >= 0xF0) && (c <= 0xF4)) {
+      len = 4;
+      cp = c & 0x07UL;
+    }
+    bool valid = (len > 0) && (i + len <= n);
+    for (size_t k = 1; valid && (k < len); k++) {
+      const unsigned char cc = static_cast<unsigned char>(src[i + k]);
+      if ((cc & 0xC0) != 0x80)
+        valid = false;
+      else
+        cp = (cp << 6) | (cc & 0x3FUL);
+    }
+    // overlong forms, surrogates, code points above U+10FFFF and the
+    // non-characters U+FFFE and U+FFFF are not allowed either
+    if (valid && (((len == 3) && (cp < 0x800)) || ((len == 4) && ((cp < 0x10000) || (cp > 0x10FFFF))) ||
+        ((cp >= 0xD800) && (cp <= 0xDFFF)) || (cp == 0xFFFE) || (cp == 0xFFFF)))
+      valid = false;
+    if (valid) {
+      result.append(src.substr(i, len));
+      i += len;
+    } else {
+      result += "\xEF\xBF\xBD";  // U+FFFD replacement character
+      i++;
+    }
+  }
+
+  return result;
+}
+
+std::string thtext_strip_markup(std::string_view src)
+{
+  static const std::string_view spaces[] = {"<br>", "<thsp>"};
+  static const std::string_view switches[] = {"<center>", "<centre>", "<left>", "<right>",
+    "<rm>", "<it>", "<bf>", "<ss>", "<si>", "<rtl>", "</rtl>"};
+
+  // value of a <size:...> keyword: 1-3 digits with an optional %, or xs/s/m/l/xl
+  auto is_size = [](std::string_view v) {
+    if ((v == "xs") || (v == "s") || (v == "m") || (v == "l") || (v == "xl"))
+      return true;
+    if (!v.empty() && (v.back() == '%'))
+      v.remove_suffix(1);
+    return (!v.empty()) && (v.length() <= 3) &&
+      std::ranges::all_of(v, [](const char d){ return (d >= '0') && (d <= '9'); });
+  };
+
+  std::string result;
+  result.reserve(src.length());
+  size_t i = 0;
+  while (i < src.length())
+  {
+    if (src[i] == '<') {
+      const std::string_view rest = src.substr(i);
+      size_t skip = 0;
+      bool space = false;
+      for (const std::string_view t : spaces) {
+        if (rest.starts_with(t)) {
+          skip = t.length();
+          space = true;
+        }
+      }
+      for (const std::string_view t : switches) {
+        if (rest.starts_with(t))
+          skip = t.length();
+      }
+      if ((skip == 0) && rest.starts_with("<size:")) {
+        const size_t e = rest.find('>');
+        if ((e != std::string_view::npos) && is_size(rest.substr(6, e - 6)))
+          skip = e + 1;
+      }
+      if (skip > 0) {
+        i += skip;
+        if (space) {
+          if (!result.empty() && (result.back() != ' '))
+            result += ' ';
+          while ((i < src.length()) && (src[i] == ' '))
+            i++;
+        }
+        continue;
+      }
+    }
+    result += src[i++];
+  }
+  while (!result.empty() && (result.back() == ' '))
+    result.pop_back();
+
+  return result;
+}
+
 std::string thdecode_tex(std::string_view src)
 {
   std::string result;

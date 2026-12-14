@@ -79,6 +79,7 @@ enum {
   TT_EXPTABLE_FMT_TXT, 
   TT_EXPTABLE_FMT_HTML,
   TT_EXPTABLE_FMT_KML, 
+  TT_EXPTABLE_FMT_GPX,
 };
 
 
@@ -88,6 +89,7 @@ enum {
  
 static const thstok thtt_exptable_fmt[] = {
   {"dbf", TT_EXPTABLE_FMT_DBF},
+  {"gpx", TT_EXPTABLE_FMT_GPX},
   {"html", TT_EXPTABLE_FMT_HTML},
   {"kml", TT_EXPTABLE_FMT_KML},
   {"text", TT_EXPTABLE_FMT_TXT},

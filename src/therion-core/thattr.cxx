@@ -37,6 +37,8 @@
 #include <cstring>
 #include <set>
 #include <format>
+#include <print>
+#include <vector>
 
 thattr::thattr()
 {
@@ -646,6 +648,134 @@ void thattr::export_kml(const char * fname, const char * name_field, const char 
   fprintf(f,"</Document>\n</kml>\n");  
   fclose(f);
   
+}
+
+
+
+void thattr::export_gpx(const char * fname, const char * name_field, const char * title)
+{
+  thattr_obj_list::iterator oi, oinext;
+  thattr_id2attr_map::iterator ai;
+  thattr_field_list::iterator fli;
+
+  this->analyze_fields();
+  thattr_field * lat = get_field("Latitude", false),
+      * lon = get_field("Longitude", false),
+      * alt = get_field("Altitude", false),
+      * namef = get_field(name_field, false),
+      * stationf = get_field("Station", false);
+
+  if ((lat == NULL) || (lon == NULL)) {
+    thwarning("geographical reference is not associated with table");
+    return;
+  }
+
+  FILE * f = fopen(fname, "wb");
+  if (f == NULL) {
+    thwarning(std::format("unable to open file for output -- {}", fname));
+    return;
+  }
+
+  std::print(f, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<gpx version=\"1.1\" creator=\"Therion\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
+  std::print(f, "<metadata>\n<name>{}</name>\n</metadata>\n", thdecode_xml(title));
+
+  // Numeric value of an attribute, if the object has one.
+  auto get_number = [](thattr_obj & obj, thattr_field * fld, double & value) {
+    if (fld == NULL)
+      return false;
+    thattr_id2attr_map::iterator vi = obj.m_attributes.find(fld->m_id);
+    if ((vi == obj.m_attributes.end()) || (vi->second.m_type == THATTR_STRING))
+      return false;
+    value = vi->second.m_val_double;
+    return true;
+  };
+
+  // Text of an attribute as plain text, empty if the object has none.
+  auto get_text = [](thattr_obj & obj, thattr_field * fld) {
+    if (fld == NULL)
+      return std::string();
+    thattr_id2attr_map::iterator vi = obj.m_attributes.find(fld->m_id);
+    if (vi == obj.m_attributes.end())
+      return std::string();
+    return thtext_strip_markup(vi->second.m_val_string);
+  };
+
+  // One waypoint per table row with coordinates. Rows that only group
+  // other rows (KML folders) are not exported; their names are written
+  // into the description of the rows below them, as GPX has no folders.
+  // An unnamed row takes its station name or the name of its group.
+  std::vector<std::string> folders;
+  std::string desc, name;
+  std::string valb;
+  valb.resize(128);
+  double dlat, dlon, dalt;
+  size_t nbad = 0;
+  for(oi = this->m_obj_list.begin(); oi != this->m_obj_list.end(); ++oi) {
+    name = get_text(*oi, namef);
+    if (folders.size() > oi->m_tree_level)
+      folders.resize(oi->m_tree_level);
+    oinext = oi;
+    oinext++;
+    if ((oinext != this->m_obj_list.end()) && (oinext->m_tree_level > oi->m_tree_level)) {
+      folders.resize(oi->m_tree_level);
+      folders.push_back(name);
+      continue;
+    }
+    if (!(get_number(*oi, lat, dlat) && get_number(*oi, lon, dlon)))
+      continue;
+    // a user attribute may have replaced the coordinates
+    if (!(std::isfinite(dlat) && std::isfinite(dlon) && (dlat >= -90.0) && (dlat <= 90.0) &&
+        (dlon >= -180.0) && (dlon < 180.0))) {
+      nbad++;
+      continue;
+    }
+
+    if (name.empty())
+      name = get_text(*oi, stationf);
+    desc.clear();
+    for(const std::string & folder : folders) {
+      if (folder.empty())
+        continue;
+      if (!desc.empty())
+        desc += " / ";
+      desc += folder;
+      if (name.empty() && (&folder == &folders.back()))
+        name = folder;
+    }
+    for(fli = this->m_field_list.begin(); fli != this->m_field_list.end(); ++fli) {
+      if ((&(*fli) == lat) || (&(*fli) == lon) || (&(*fli) == alt) || (&(*fli) == namef))
+        continue;
+      ai = oi->m_attributes.find(fli->m_id);
+      if ((ai == oi->m_attributes.end()) || ai->second.has_flag(THATTRFLAG_HIDDEN))
+        continue;
+      if (!desc.empty())
+        desc += "\n";
+      desc += fli->m_name;
+      desc += ": ";
+      if (ai->second.m_type == THATTR_DOUBLE) {
+        std::snprintf(valb.data(), 127, fli->m_double_format.c_str(), ai->second.m_val_double);
+        desc += valb.c_str();
+      } else {
+        desc += thtext_strip_markup(ai->second.m_val_string);
+      }
+    }
+
+    std::print(f, "<wpt lat=\"{:.8f}\" lon=\"{:.8f}\">\n", dlat, dlon);
+    if (get_number(*oi, alt, dalt) && std::isfinite(dalt))
+      std::print(f, "<ele>{:.3f}</ele>\n", dalt);
+    if (!name.empty())
+      std::print(f, "<name>{}</name>\n", thdecode_xml(name));
+    if (!desc.empty())
+      std::print(f, "<desc>{}</desc>\n", thdecode_xml(desc));
+    std::print(f, "</wpt>\n");
+  }
+
+  std::print(f, "</gpx>\n");
+  fclose(f);
+
+  if (nbad > 0)
+    thwarning(std::format("{} table row(s) with invalid coordinates skipped in GPX output -- {}", nbad, fname));
 }
 
 

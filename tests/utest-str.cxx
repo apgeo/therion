@@ -138,6 +138,41 @@ TEST_CASE("thdecode_mp")
     CHECK(thdecode_mp("caf\xC3\xA9\t\"x\"\nend") == "caf\xC3\xA9 \"&dtto&\"x\"&dtto&\" end");
 }
 
+TEST_CASE("thdecode_xml")
+{
+    CHECK(thdecode_xml("") == "");
+    CHECK(thdecode_xml("plain text") == "plain text");
+    CHECK(thdecode_xml(R"(<a href="x">Tom & Jerry's</a>)") == "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&apos;s&lt;/a&gt;");
+    CHECK(thdecode_xml("&amp;") == "&amp;amp;");
+    CHECK(thdecode_xml("caf\xC3\xA9") == "caf\xC3\xA9");
+    CHECK(thdecode_xml("a\tb\nc\rd") == "a\tb\nc\rd");
+    CHECK(thdecode_xml("control\x01\x1F" "byte") == "controlbyte");
+    CHECK(thdecode_xml("del\x7F") == "del\x7F");
+    // invalid UTF-8 becomes U+FFFD
+    CHECK(thdecode_xml("caf\xE9!") == "caf\xEF\xBF\xBD!");
+    CHECK(thdecode_xml("end\xC3") == "end\xEF\xBF\xBD");
+    CHECK(thdecode_xml("\xC0\xAF") == "\xEF\xBF\xBD\xEF\xBF\xBD");
+    CHECK(thdecode_xml("\xED\xA0\x80") == "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD");
+    CHECK(thdecode_xml("\xEF\xBF\xBE") == "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD");
+    CHECK(thdecode_xml("\xF4\x90\x80\x80") == "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD");
+    // valid multi-byte sequences are kept
+    CHECK(thdecode_xml("\xE2\x82\xAC \xF0\x9F\x98\x80 \xEF\xBF\xBD") == "\xE2\x82\xAC \xF0\x9F\x98\x80 \xEF\xBF\xBD");
+}
+
+TEST_CASE("thtext_strip_markup")
+{
+    CHECK(thtext_strip_markup("") == "");
+    CHECK(thtext_strip_markup("plain text") == "plain text");
+    CHECK(thtext_strip_markup("Upper<br>entrance") == "Upper entrance");
+    CHECK(thtext_strip_markup("Upper <br> entrance<br>") == "Upper entrance");
+    CHECK(thtext_strip_markup("<center>Big<br><it>Cave<rm> map") == "Big Cave map");
+    CHECK(thtext_strip_markup("1<thsp>000 m") == "1 000 m");
+    CHECK(thtext_strip_markup("<size:12>A<size:80%>b<size:xl>c<rtl>d</rtl>") == "Abcd");
+    CHECK(thtext_strip_markup("<bf><ss><si><left><right><centre>x") == "x");
+    CHECK(thtext_strip_markup("Squeeze < 30 cm, <size:big> <unknown>") == "Squeeze < 30 cm, <size:big> <unknown>");
+    CHECK(thtext_strip_markup("caf\xC3\xA9<br>bar") == "caf\xC3\xA9 bar");
+}
+
 TEST_CASE("thdecode_arg")
 {
     CHECK(thdecode_arg("") == "");

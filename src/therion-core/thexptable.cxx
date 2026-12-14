@@ -242,6 +242,7 @@ void thexptable::process_db(class thdatabase * dbp)
     set_format_by_extension(".htm", TT_EXPTABLE_FMT_HTML);
     set_format_by_extension(".dbf", TT_EXPTABLE_FMT_DBF);
     set_format_by_extension(".kml", TT_EXPTABLE_FMT_KML);
+    set_format_by_extension(".gpx", TT_EXPTABLE_FMT_GPX);
   }  
   const char * fname;
 
@@ -259,6 +260,15 @@ void thexptable::process_db(class thdatabase * dbp)
       this->cs = TTCS_LONG_LAT;
 			this->exploc = true;
       fname = this->get_output("table.kml");
+      break;
+    case TT_EXPTABLE_FMT_GPX:
+      if (thcfg.outcs == TTCS_LOCAL) {
+        thwarning("data not georeferenced -- unable to export GPX file");
+        return;
+      }
+      this->cs = TTCS_LONG_LAT;
+      this->exploc = true;
+      fname = this->get_output("table.gpx");
       break;
     default:
       fname = this->get_output("table.txt");
@@ -324,7 +334,7 @@ void thexptable::process_db(class thdatabase * dbp)
               }
               this->m_table.insert_attribute("Survey", ths2txt(survey, layout->lang).c_str());
               this->m_table.insert_attribute("Station", st != NULL ? st->name : NULL);
-              if (this->format == TT_EXPTABLE_FMT_KML) { 
+              if ((this->format == TT_EXPTABLE_FMT_KML) || (this->format == TT_EXPTABLE_FMT_GPX)) { 
             	  if (pt->fscrapptr->proj->type == TT_2DPROJ_PLAN)
             		  this->add_coordinates(pt->point->xt + pt->fscrapptr->proj->rshift_x, pt->point->yt + pt->fscrapptr->proj->rshift_y, pt->point->at);
             	  else 
@@ -353,7 +363,7 @@ void thexptable::process_db(class thdatabase * dbp)
             }
             this->m_table.insert_attribute("Survey", ths2txt(survey, layout->lang).c_str());
             this->m_table.insert_attribute("Station", st->name);
-            if (this->format == TT_EXPTABLE_FMT_KML) { 
+            if ((this->format == TT_EXPTABLE_FMT_KML) || (this->format == TT_EXPTABLE_FMT_GPX)) { 
               this->add_coordinates(st->x, st->y, st->z);
             }
             if (this->expattr) this->m_table.copy_attributes(this->db->db1d.m_station_attr.get_object(i+1));
@@ -419,6 +429,9 @@ void thexptable::process_db(class thdatabase * dbp)
       break;
     case TT_EXPTABLE_FMT_KML:
       this->m_table.export_kml(fname, (this->export_mode == TT_EXP_CONTLIST) ? "Comment" : "Title", title.c_str());
+      break;
+    case TT_EXPTABLE_FMT_GPX:
+      this->m_table.export_gpx(fname, (this->export_mode == TT_EXP_CONTLIST) ? "Comment" : "Title", title.c_str());
       break;
   }
 

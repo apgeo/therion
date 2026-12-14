@@ -312,6 +312,23 @@ std::string thdecode_sql(std::string_view src);
 std::string thdecode_mp(std::string_view src);
 
 /**
+ * @brief Escape special characters for XML text and attribute values.
+ * @param src UTF-8 input string for escaping.
+ * @return New string with escaped special XML characters; control
+ * characters not allowed in XML 1.0 are dropped and invalid UTF-8
+ * sequences are replaced by U+FFFD.
+ */
+std::string thdecode_xml(std::string_view src);
+
+/**
+ * @brief Convert therion text with formatting keywords into plain text.
+ * @param src Text which may contain keywords like <br>, <it> or <size:10>.
+ * @return New string where <br> and <thsp> become a space and the alignment,
+ * font and size keywords are removed; other text is kept as it is.
+ */
+std::string thtext_strip_markup(std::string_view src);
+
+/**
  * Decode into argument string.
  */
 std::string thdecode_arg(std::string_view src);
