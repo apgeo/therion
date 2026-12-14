@@ -87,6 +87,12 @@ overhang or arch attributes, respectively.
 exported to the |SHOT_ATTRIBUTE| table, one row per attribute, so a shot may
 have any number of them.
 
+\NEW{6.4.2}Station coordinates are given in the output coordinate system, or in
+the one set with the |-cs| option of the |export database| command (e.g.
+with |-cs long-lat|, |X| is the longitude and |Y| the latitude in degrees, as
+GIS software expects). Shot bearings (|BEARING|, |ADJ_BEARING|) always refer
+to the grid north of the output coordinate system.
+
 Examples of simple queries follow:
 
 \penalty-100{\it List of survey team members with information about how

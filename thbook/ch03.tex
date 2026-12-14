@@ -54,7 +54,8 @@ Works like the |encoding| command in data files---specifies character sets.
 
 \NEW{5.3}Outside of |layout| command specifies the coordinate system for output.
 It is not possible to specify more coordinate systems for different outputs (the
-last occurrence of |cs| is used for all output files).
+last occurrence of |cs| is used for all output files), except for exports with
+a |cs| option (see the |export| command).
 
 If no |cs| is defined in the configuration file, the first |cs| Therion
 encounters in the data files is used as an output |cs|.
@@ -787,6 +788,13 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
 
   * |format/fmt <format>| = currently |sql| and |csv|
   * |encoding/enc <encoding>| = set output encoding
+  * \NEW{6.4.2}|cs <coordinate system>| = coordinate system for the station
+    coordinates (|X|, |Y|, |Z| in the |STATION| table) in the |sql| format;
+    the output coordinate system (see |cs| in the configuration file) by default.
+    For latitude/longitude systems, |X| is the longitude and |Y| the latitude,
+    in degrees. Altitudes are not converted. Stations that cannot be converted
+    to the given system get |NULL| coordinates (with a warning). Ignored if the
+    data are not georeferenced; the |csv| format holds no coordinates.
 \endoptions
 
 {\it File formats summary:}

@@ -40,7 +40,11 @@
 #include "thinfnan.h"
 #include "thparse.h"
 #include "therion.h"
+#include "thconfig.h"
+#include "thcs.h"
+#include "thproj.h"
 
+#include <cmath>
 #include <format>
 
 thexpdb::thexpdb() {
@@ -166,6 +170,13 @@ void thexpdb::export_sql_file(class thdatabase * dbp)
     survey_title = 1, person_name = 1, person_surname = 1, // station_type = 4,
     station_name = 4, //station_comment = 4,
     shot_attr_name = 1, shot_attr_value = 1;
+
+  // Station coordinates go to the -cs system, if given and the data are georeferenced.
+  const int stcs = ((this->cs == TTCS_LOCAL) || (thcfg.outcs == TTCS_LOCAL)) ? thcfg.outcs : this->cs;
+  const bool stconvert = (stcs != thcfg.outcs);
+  const bool stdegrees = stconvert && thcs_islatlong(thcs_get_params(stcs));
+  double stx, sty, stz;
+  bool stfailed, stwarned = false;
 
 
   // survey
@@ -408,10 +419,38 @@ void thexpdb::export_sql_file(class thdatabase * dbp)
       
       const auto str = encodestr(st->name);
       if (printing) {
-        fprintf(sqlf,"insert into STATION values "
-          "(%ld, %s, %ld, %.2f, %.2f, %.2f);\n",
-          (i+1), str.c_str(), st->survey->id,           
-		  sql_double(st->x), sql_double(st->y), sql_double(st->z));
+        stx = st->x;
+        sty = st->y;
+        stz = st->z;
+        stfailed = false;
+        if (stconvert && !(thisnan(stx) || thisnan(sty) || thisnan(stz))) {
+          thcs2cs(thcfg.outcs, stcs, st->x, st->y, st->z, stx, sty, stz);
+          if (stdegrees) {
+            stx = stx / THPI * 180.0;
+            sty = sty / THPI * 180.0;
+          }
+          // PROJ gives infinity for points it cannot convert: write NULL coordinates.
+          stfailed = !(std::isfinite(stx) && std::isfinite(sty));
+          if (stfailed && !stwarned) {
+            thwarning(std::format("unable to convert station coordinates to {} -- writing NULL",
+              thcs_get_name(stcs)));
+            stwarned = true;
+          }
+        }
+        if (stfailed)
+          fprintf(sqlf,"insert into STATION values "
+            "(%ld, %s, %ld, NULL, NULL, %.2f);\n",
+            (i+1), str.c_str(), st->survey->id, sql_double(stz));
+        else if (stdegrees)
+          fprintf(sqlf,"insert into STATION values "
+            "(%ld, %s, %ld, %.8f, %.8f, %.2f);\n",
+            (i+1), str.c_str(), st->survey->id,
+            sql_double(stx), sql_double(sty), sql_double(stz));
+        else
+          fprintf(sqlf,"insert into STATION values "
+            "(%ld, %s, %ld, %.2f, %.2f, %.2f);\n",
+            (i+1), str.c_str(), st->survey->id,
+            sql_double(stx), sql_double(sty), sql_double(stz));
         if ((st->flags & TT_STATIONFLAG_ENTRANCE) != TT_STATIONFLAG_NONE)
           fprintf(sqlf,"insert into STATION_FLAG values(%ld, 'ent');\n", (i+1));
         if ((st->flags & TT_STATIONFLAG_CONT) != TT_STATIONFLAG_NONE)
