@@ -747,6 +747,10 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
     |xhtml|\[SVG embedded in XHTML file which contains also legend],
     |survex|, |dxf|, |esri|\[ESRI shapefiles. Multiple files are written to a
     directory with the specified filename.], |kml| (Google Earth),
+    \NEW{6.4.2}|geojson|\[GeoJSON file (RFC~7946) for GIS and web maps:
+    scrap outlines, areas, lines and points of a plan projection in WGS84
+    longitude and latitude, with their types, subtypes, texts, scraps and maps
+    as properties. The file is always UTF-8. Data must be georeferenced.],
     |xvi|\[Xtherion vector image. XVI images may be used in
     xtherion to draw in-scale maps. Scale (100\,DPI image resolution is
     assumed) and grid-size from layout are used in export.] and
@@ -799,7 +803,7 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
 \leavevmode\kern1em\vbox{\advance\hsize-1em\halign{#\hfil\quad&#\hfil\cr
 {\it export type}&{\it available formats}\cr\noalign{\smallskip\hrule\smallskip}
 model & loch, dxf, esri, compass, survex, vrml, 3dmf, kml, \NEW{6.4.2}geojson\cr
-map  & pdf, svg, xhtml, dxf, esri, survex, xvi, kml, \NEW{5.3}bbox\cr
+map  & pdf, svg, xhtml, dxf, esri, survex, xvi, kml, \NEW{5.3}bbox, \NEW{6.4.2}geojson\cr
 atlas & pdf\cr
 database & sql, \NEW{5.4}csv\cr
 lists & html, txt, kml, dbf\cr}}\egroup
