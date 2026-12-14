@@ -1,0 +1,12 @@
+source
+  survey test
+    centreline
+      cs UTM33
+      fix 1 400000 5000000 1000
+      data normal from to length compass clino
+      1 2 10 90 0
+    endcentreline
+  endsurvey
+endsource
+cs UTM33
+export map -o centreline-only.geojson
