@@ -1,0 +1,7 @@
+# GPX export of the model, the cave list and the continuation list.
+source data.th
+
+export model -o model.gpx
+export model -fmt gpx -disable entrances -disable surface-centreline -disable splay-shots -o model-cave.gpx
+export cave-list -o caves.gpx
+export continuation-list -fmt gpx -filter off -o continuations.gpx

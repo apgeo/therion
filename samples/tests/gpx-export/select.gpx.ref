@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Therion" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata>
+<name>select.gpx</name>
+</metadata>
+<wpt lat="45.14730698" lon="13.72921876">
+<ele>900.000</ele>
+<name>Second Cave</name>
+<desc>1@second.area</desc>
+</wpt>
+<trk>
+<name>Second Cave</name>
+<desc>second.area</desc>
+<trkseg>
+<trkpt lat="45.14730698" lon="13.72921876"><ele>900.000</ele></trkpt>
+<trkpt lat="45.14735304" lon="13.72923024"><ele>897.000</ele></trkpt>
+</trkseg>
+</trk>
+</gpx>

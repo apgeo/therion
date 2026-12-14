@@ -728,7 +728,11 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
   * |format/fmt <format>| = set model output format. Currently the following
     output formats are supported: |loch| (native format; default),
     |compass| (plt file), |survex| (3d file), |dxf|,
-    |esri| (3d shapefiles), |vrml|, |3dmf| and |kml| (Google Earth).
+    |esri| (3d shapefiles), |vrml|, |3dmf|, |kml| (Google Earth) and
+    \NEW{6.4.2}|gpx|\[GPS Exchange Format 1.1 for GPS receivers and phones:
+    entrances as waypoints, centreline as tracks (one per survey, surface
+    shots in a separate track). Splay shots are included unless
+    |-disable splay-shots| is given. Requires georeferenced data.].
   * |enable <walls/[cave/surface-]centerline/splay-shots/surface/all>| and
   * |disable <walls/[cave/surface-]centerline/splay-shots/surface/all>| =
      \hfil\break
@@ -767,7 +771,10 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
 
   * |format/fmt <format>| = set continuation output format. Currently the following
     output formats are supported: |html| (default), |txt|,
-    \NEW{5.4}|kml|\[For cave-list and continuation-list.] and |dbf|.
+    \NEW{5.4}|kml|\[For cave-list and continuation-list.],
+    \NEW{6.4.2}|gpx|\[For cave-list and continuation-list: one waypoint per cave,
+    entrance or continuation, other table columns in its description.
+    Requires georeferenced data.] and |dbf|.
 
   {\it continuation-list:}\Nobreak
 
@@ -794,11 +801,11 @@ piecewise linear 3d model from passage walls made of B\'ezier curves.
 \bgroup
 \leavevmode\kern1em\vbox{\advance\hsize-1em\halign{#\hfil\quad&#\hfil\cr
 {\it export type}&{\it available formats}\cr\noalign{\smallskip\hrule\smallskip}
-model & loch, dxf, esri, compass, survex, vrml, 3dmf, kml\cr
+model & loch, dxf, esri, compass, survex, vrml, 3dmf, kml, \NEW{6.4.2}gpx\cr
 map  & pdf, svg, xhtml, dxf, esri, survex, xvi, kml, \NEW{5.3}bbox\cr
 atlas & pdf\cr
 database & sql, \NEW{5.4}csv\cr
-lists & html, txt, kml, dbf\cr}}\egroup
+lists & html, txt, kml, \NEW{6.4.2}gpx, dbf\cr}}\egroup
 
 
 \subchapter Running Therion.

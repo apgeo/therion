@@ -1,0 +1,5 @@
+# GPX model export of a selected survey only.
+source data.th
+
+select second.area
+export model -fmt gpx -o select.gpx
