@@ -117,6 +117,7 @@ enum {
   TT_EXPMODEL_FMT_DXF,  ///< dxf
   TT_EXPMODEL_FMT_SHP,  ///< esri shapefile
   TT_EXPMODEL_FMT_KML,  ///< google earth format
+  TT_EXPMODEL_FMT_GPX,  ///< GPS exchange format
 };
 
 
@@ -130,6 +131,7 @@ static const thstok thtt_expmodel_fmt[] = {
   {"compass", TT_EXPMODEL_FMT_COMPASS},
   {"dxf", TT_EXPMODEL_FMT_DXF},
   {"esri", TT_EXPMODEL_FMT_SHP},
+  {"gpx", TT_EXPMODEL_FMT_GPX},
   {"kml", TT_EXPMODEL_FMT_KML},
   {"loch", TT_EXPMODEL_FMT_LOCH},
   {"shapefile", TT_EXPMODEL_FMT_SHP},
@@ -197,6 +199,8 @@ class thexpmodel : public thexport {
   void export_dxf_file(class thdatabase * dbp);  ///< Export compass plt file.
 
   void export_lox_file(class thdatabase * dbp);  ///< Export lox file.
+
+  void export_gpx_file(class thdatabase * dbp);  ///< Export gpx file.
 
   void export_shp_file(class thdatabase * dbp);  ///< Export shp file.
 

@@ -51,6 +51,9 @@
 
 #include <cstring>
 #include <format>
+#include <map>
+#include <print>
+#include <vector>
 
 thexpmodel::thexpmodel() {
   this->format = TT_EXPMODEL_FMT_UNKNOWN;
@@ -163,6 +166,7 @@ void thexpmodel::process_db(class thdatabase * dbp)
     set_format_by_extension(".lox", TT_EXPMODEL_FMT_LOCH);
     set_format_by_extension(".shp", TT_EXPMODEL_FMT_SHP);
     set_format_by_extension(".kml", TT_EXPMODEL_FMT_KML);
+    set_format_by_extension(".gpx", TT_EXPMODEL_FMT_GPX);
   }  
   switch (this->format) {
     case TT_EXPMODEL_FMT_LOCH:
@@ -191,6 +195,9 @@ void thexpmodel::process_db(class thdatabase * dbp)
       break;
     case TT_EXPMODEL_FMT_KML:
       this->export_kml_file(dbp);
+      break;
+    case TT_EXPMODEL_FMT_GPX:
+      this->export_gpx_file(dbp);
       break;
   }
 }
@@ -1444,6 +1451,139 @@ void thexpmodel::export_dxf_file(class thdatabase * dbp) {
   fprintf(pltf,"0\nENDSEC\n0\nEOF\n");
   fclose(pltf);
   
+#ifdef THDEBUG
+#else
+  thprint("done\n");
+  thtext_inline = false;
+#endif
+}
+
+
+
+// Survey tree in pre-order, for the GPX tracks.
+static void thexpmodel_gpx_survey_order(thsurvey * srv, std::vector<thsurvey *> & order)
+{
+  order.push_back(srv);
+  for(thdataobject * obj = srv->foptr; obj != NULL; obj = obj->nsptr)
+    if (obj->get_class_id() == TT_SURVEY_CMD)
+      thexpmodel_gpx_survey_order(dynamic_cast<thsurvey*>(obj), order);
+}
+
+
+void thexpmodel::export_gpx_file(class thdatabase * dbp)
+{
+  if (thcfg.outcs == TTCS_LOCAL) {
+    thwarning("data not georeferenced -- unable to export GPX file");
+    return;
+  }
+
+  const char * fnm = this->get_output("cave.gpx");
+  FILE * out = fopen(fnm, "wb");
+  if (out == NULL) {
+    thwarning(std::format("can't open {} for output",fnm));
+    return;
+  }
+  this->register_output(fnm);
+
+#ifdef THDEBUG
+  thprint(std::format("\n\nwriting {}\n", fnm));
+#else
+  thprint(std::format("writing {} ... ", fnm));
+  thtext_inline = true;
+#endif
+
+  std::string title = "cave";
+  try {
+    title = std::filesystem::path(fnm).filename().string();
+  } catch(const std::exception& e) {
+    thwarning(std::format("unable to obtain output file name -- {}", e.what()));
+  }
+
+  std::print(out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<gpx version=\"1.1\" creator=\"Therion\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
+  std::print(out, "<metadata>\n<name>{}</name>\n</metadata>\n", thdecode_xml(title));
+
+  // Latitude and longitude attributes and altitude element of a station.
+  auto gpx_coords = [](const thdb1ds & st, const char * sep) {
+    double x, y, z;
+    thcs2cs(thcfg.outcs, TTCS_LONG_LAT, st.x, st.y, st.z, x, y, z);
+    return std::format("lat=\"{:.8f}\" lon=\"{:.8f}\">{}<ele>{:.3f}</ele>", y / THPI * 180.0, x / THPI * 180.0, sep, z);
+  };
+
+  // Entrances as waypoints.
+  size_t nstat = dbp->db1d.station_vec.size(), i;
+  if ((this->items & TT_EXPMODEL_ITEM_ENTRANCES) != 0) {
+    for(i = 0; i < nstat; i++) {
+      const thdb1ds & st = dbp->db1d.station_vec[i];
+      if (((st.flags & TT_STATIONFLAG_ENTRANCE) == 0) || !st.survey->is_selected())
+        continue;
+      std::string stname = st.name;
+      if (strlen(st.survey->get_full_name()) > 0) {
+        stname += "@";
+        stname += st.survey->get_full_name();
+      }
+      std::print(out, "<wpt {}\n<name>{}</name>\n<desc>{}</desc>\n</wpt>\n", gpx_coords(st, "\n"),
+        thdecode_xml(thtext_strip_markup(ths2txt(st.get_label(), layout->lang))), thdecode_xml(stname));
+    }
+  }
+
+  // Shots as tracks: surface shots in one, the others in one per survey.
+  // Each run of shots continuing each other is one track segment.
+  typedef std::vector<std::pair<unsigned long, unsigned long>> gpx_legs;
+  gpx_legs surface_legs;
+  std::map<thsurvey *, gpx_legs> survey_legs;
+  unsigned long nlegs = dbp->db1d.get_tree_size(), l;
+  thdb1dl ** tlegs = dbp->db1d.get_tree_legs();
+  for(l = 0; l < nlegs; l++, tlegs++) {
+    if (!this->is_leg_exported(*tlegs))
+      continue;
+    const thdataleg * leg = (*tlegs)->leg;
+    unsigned long from = dbp->db1d.station_vec[((*tlegs)->reverse ? leg->to.id : leg->from.id) - 1].uid - 1,
+      to = dbp->db1d.station_vec[((*tlegs)->reverse ? leg->from.id : leg->to.id) - 1].uid - 1;
+    if ((leg->flags & TT_LEGFLAG_SURFACE) != 0)
+      surface_legs.emplace_back(from, to);
+    else
+      survey_legs[(*tlegs)->survey].emplace_back(from, to);
+  }
+
+  auto write_track = [&](const std::string & name, const std::string & desc, const gpx_legs & legs) {
+    std::print(out, "<trk>\n");
+    if (!name.empty())
+      std::print(out, "<name>{}</name>\n", thdecode_xml(name));
+    if (!desc.empty())
+      std::print(out, "<desc>{}</desc>\n", thdecode_xml(desc));
+    bool inseg = false;
+    unsigned long last = 0;
+    for(const auto & [from, to] : legs) {
+      if (inseg && (from != last))
+        std::print(out, "</trkseg>\n");
+      if (!inseg || (from != last))
+        std::print(out, "<trkseg>\n<trkpt {}</trkpt>\n", gpx_coords(dbp->db1d.station_vec[from], ""));
+      std::print(out, "<trkpt {}</trkpt>\n", gpx_coords(dbp->db1d.station_vec[to], ""));
+      inseg = true;
+      last = to;
+    }
+    if (inseg)
+      std::print(out, "</trkseg>\n");
+    std::print(out, "</trk>\n");
+  };
+
+  if (!surface_legs.empty())
+    write_track(thT("surface legs", layout->lang), "", surface_legs);
+
+  std::vector<thsurvey *> surveys;
+  thexpmodel_gpx_survey_order(dbp->fsurveyptr, surveys);
+  for(thsurvey * srv : surveys) {
+    auto sl = survey_legs.find(srv);
+    if (sl == survey_legs.end())
+      continue;
+    write_track(thtext_strip_markup(ths2txt((strlen(srv->title) > 0) ? srv->title : srv->name, layout->lang)),
+      srv->get_full_name(), sl->second);
+  }
+
+  std::print(out, "</gpx>\n");
+  fclose(out);
+
 #ifdef THDEBUG
 #else
   thprint("done\n");
