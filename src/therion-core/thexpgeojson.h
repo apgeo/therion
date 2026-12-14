@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 /*
@@ -56,6 +57,30 @@ struct thgeojson_pos {
 };
 
 typedef std::vector<thgeojson_pos> thgeojson_coords;  ///< List of positions.
+
+typedef std::vector<thgeojson_coords> thgeojson_polygon;  ///< Outer ring first, then holes.
+
+/**
+ * Twice the signed area of a ring; positive if counter-clockwise.
+ */
+double thgeojson_ring_area(const thgeojson_coords & ring);
+
+/**
+ * Whether a position lies inside a ring (even-odd rule).
+ */
+bool thgeojson_ring_contains(const thgeojson_coords & ring, const thgeojson_pos & p);
+
+/**
+ * Build polygons from rings marked as outer (true) or inner (false).
+ *
+ * Repeated positions are removed, rings are closed, outer rings made
+ * counter-clockwise and inner rings clockwise (RFC 7946, section 3.1.6).
+ * Each inner ring goes to the smallest outer ring that contains it, or
+ * else to the last outer ring before it. Rings with fewer than three
+ * distinct positions or with no area are left out.
+ */
+std::vector<thgeojson_polygon> thgeojson_make_polygons(
+  const std::vector<std::pair<bool, thgeojson_coords>> & rings);
 
 /**
  * Writer of one FeatureCollection.
@@ -93,6 +118,7 @@ class thgeojson_writer {
 
   void point(const thgeojson_pos & p);  ///< Set Point geometry.
   void line_string(const thgeojson_coords & line);  ///< Set LineString geometry.
+  void polygons(const std::vector<thgeojson_polygon> & polys);  ///< Set Polygon or MultiPolygon geometry.
 
   void property_str(const char * key, const char * value);  ///< String property, null if empty.
   void property_str(const char * key, const std::string & value);  ///< String property, null if empty.
@@ -109,5 +135,7 @@ class thgeojson_writer {
   void write_feature();
 
   size_t skipped_count() const {return this->m_nskipped;}  ///< Number of features not written.
+
+  size_t feature_count() const {return this->m_nfeatures;}  ///< Number of features written.
 
 };

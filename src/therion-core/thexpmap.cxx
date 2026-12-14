@@ -194,6 +194,7 @@ void thexpmap::parse_options(int & argx, int nargs, char ** args)
             case TT_EXPMAP_FMT_DXF:
             case TT_EXPMAP_FMT_SHP:
             case TT_EXPMAP_FMT_BBOX:
+            case TT_EXPMAP_FMT_GEOJSON:
               supform = true;
           }
           break;
@@ -339,6 +340,7 @@ void thexpmap::process_db(class thdatabase * dbp)
       set_format_by_extension(".kml", TT_EXPMAP_FMT_KML);
       set_format_by_extension(".dxf", TT_EXPMAP_FMT_DXF);
       set_format_by_extension(".bbox", TT_EXPMAP_FMT_BBOX);
+      set_format_by_extension(".geojson", TT_EXPMAP_FMT_GEOJSON);
     }
   }
 
@@ -364,6 +366,9 @@ void thexpmap::process_db(class thdatabase * dbp)
       break;
     case TT_EXPMAP_FMT_BBOX:
       this->export_bbox(thdb.db2d.select_projection(this->projptr),this->projptr);
+      break;
+    case TT_EXPMAP_FMT_GEOJSON:
+      this->export_geojson(thdb.db2d.select_projection(this->projptr),this->projptr);
       break;
     case TT_EXPMAP_FMT_DXF:
       this->export_dxf(thdb.db2d.select_projection(this->projptr),this->projptr);

@@ -103,6 +103,7 @@ enum {
   TT_EXPMAP_FMT_KML,  
   TT_EXPMAP_FMT_DXF,  
   TT_EXPMAP_FMT_BBOX,  
+  TT_EXPMAP_FMT_GEOJSON,
 };
 
 
@@ -114,6 +115,7 @@ static const thstok thtt_expmap_fmt[] = {
   {"bbox", TT_EXPMAP_FMT_BBOX},
   {"dxf", TT_EXPMAP_FMT_DXF},
   {"esri", TT_EXPMAP_FMT_SHP},
+  {"geojson", TT_EXPMAP_FMT_GEOJSON},
   {"kml", TT_EXPMAP_FMT_KML},
   {"pdf", TT_EXPMAP_FMT_PDF},
   {"shapefile", TT_EXPMAP_FMT_SHP},
@@ -218,6 +220,7 @@ class thexpmap : public thexport {
   void export_shp(class thdb2dxm * maps, class thdb2dprj * prj);
   void export_kml(class thdb2dxm * maps, class thdb2dprj * prj);
   void export_bbox(class thdb2dxm * maps, class thdb2dprj * prj);
+  void export_geojson(class thdb2dxm * maps, class thdb2dprj * prj);
   void export_dxf(class thdb2dxm * maps, class thdb2dprj * prj);
 
   public:

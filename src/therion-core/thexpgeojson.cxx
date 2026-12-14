@@ -20,8 +20,19 @@
 
 #include "thexpgeojson.h"
 #include "thexpmodel.h"
+#include "thexpmap.h"
+#include "thexpuni.h"
 #include "thdatabase.h"
 #include "thdb1d.h"
+#include "thdb2d.h"
+#include "thdb2dmi.h"
+#include "thdb2dxm.h"
+#include "thdb2dxs.h"
+#include "thmap.h"
+#include "thscrap.h"
+#include "thpoint.h"
+#include "thline.h"
+#include "tharea.h"
 #include "thsurvey.h"
 #include "thconfig.h"
 #include "thcsdata.h"
@@ -35,6 +46,7 @@
 #include <cmath>
 #include <cstring>
 #include <format>
+#include <set>
 
 
 std::string thgeojson_string(std::string_view text)
@@ -110,6 +122,84 @@ std::string thgeojson_number(double value, int decimals)
   // avoid "-0.00" for small negative values
   if ((res[0] == '-') && (res.find_first_not_of("-0.") == std::string::npos))
     res.erase(0, 1);
+  return res;
+}
+
+
+double thgeojson_ring_area(const thgeojson_coords & ring)
+{
+  // relative to the first position: products of absolute degrees would
+  // cancel out the area of small rings
+  double area = 0.0;
+  size_t n = ring.size();
+  if (n == 0)
+    return area;
+  const thgeojson_pos & o = ring[0];
+  for (size_t i = 0; i < n; i++) {
+    const thgeojson_pos & p = ring[i], & q = ring[(i + 1) % n];
+    area += (p.lon - o.lon) * (q.lat - o.lat) - (q.lon - o.lon) * (p.lat - o.lat);
+  }
+  return area;
+}
+
+
+bool thgeojson_ring_contains(const thgeojson_coords & ring, const thgeojson_pos & p)
+{
+  bool inside = false;
+  size_t n = ring.size();
+  for (size_t i = 0, j = n - 1; i < n; j = i++) {
+    const thgeojson_pos & a = ring[i], & b = ring[j];
+    if (((a.lat > p.lat) != (b.lat > p.lat)) &&
+        (p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon))
+      inside = !inside;
+  }
+  return inside;
+}
+
+
+std::vector<thgeojson_polygon> thgeojson_make_polygons(
+  const std::vector<std::pair<bool, thgeojson_coords>> & rings)
+{
+  std::vector<thgeojson_polygon> res;
+  std::vector<std::pair<thgeojson_coords, size_t>> holes;  // ring and number of outer rings before it
+  for (const auto & [outer, src] : rings) {
+    thgeojson_coords ring;
+    for (const thgeojson_pos & p : src) {
+      if (ring.empty() || (ring.back().lon != p.lon) || (ring.back().lat != p.lat))
+        ring.push_back(p);
+    }
+    while ((ring.size() > 1) && (ring.back().lon == ring.front().lon) && (ring.back().lat == ring.front().lat))
+      ring.pop_back();
+    if (ring.size() < 3)
+      continue;
+    double area = thgeojson_ring_area(ring);
+    if (area == 0.0)
+      continue;
+    if ((area > 0.0) != outer)
+      std::reverse(ring.begin(), ring.end());
+    ring.push_back(ring.front());
+    if (outer)
+      res.push_back(thgeojson_polygon(1, ring));
+    else
+      holes.emplace_back(ring, res.size());
+  }
+  // each hole goes to the smallest outer ring that contains it
+  std::vector<double> outer_area;
+  for (const thgeojson_polygon & poly : res)
+    outer_area.push_back(thgeojson_ring_area(poly.front()));
+  for (auto & [ring, nouter] : holes) {
+    size_t target = nouter;
+    double target_area = 0.0;
+    for (size_t i = 0; i < res.size(); i++) {
+      if (thgeojson_ring_contains(res[i].front(), ring.front()) &&
+          ((target_area == 0.0) || (outer_area[i] < target_area))) {
+        target = i + 1;
+        target_area = outer_area[i];
+      }
+    }
+    if (target > 0)
+      res[target - 1].push_back(ring);
+  }
   return res;
 }
 
@@ -259,6 +349,34 @@ void thgeojson_writer::line_string(const thgeojson_coords & line)
     this->check_position(p);
   this->m_geometry = "{\"type\": \"LineString\", \"coordinates\": ";
   this->append_coords(this->m_geometry, line);
+  this->m_geometry += '}';
+}
+
+
+void thgeojson_writer::polygons(const std::vector<thgeojson_polygon> & polys)
+{
+  this->m_geometry.clear();
+  if (polys.empty())
+    return;
+  for (const thgeojson_polygon & poly : polys)
+    for (const thgeojson_coords & ring : poly)
+      for (const thgeojson_pos & p : ring)
+        this->check_position(p);
+  bool multi = (polys.size() > 1);
+  this->m_geometry = multi ? "{\"type\": \"MultiPolygon\", \"coordinates\": [" : "{\"type\": \"Polygon\", \"coordinates\": ";
+  for (size_t i = 0; i < polys.size(); i++) {
+    if (i > 0)
+      this->m_geometry += ", ";
+    this->m_geometry += '[';
+    for (size_t j = 0; j < polys[i].size(); j++) {
+      if (j > 0)
+        this->m_geometry += ", ";
+      this->append_coords(this->m_geometry, polys[i][j]);
+    }
+    this->m_geometry += ']';
+  }
+  if (multi)
+    this->m_geometry += ']';
   this->m_geometry += '}';
 }
 
@@ -429,6 +547,183 @@ void thexpmodel::export_geojson_file(class thdatabase * dbp)
   gj.finish();
   fclose(out);
   thgeojson_warn_skipped(gj);
+
+#ifdef THDEBUG
+#else
+  thprint("done\n");
+  thtext_inline = false;
+#endif
+}
+
+
+// One scrap of a map: outline, then its points, lines and areas.
+static void thgeojson_export_scrap(thgeojson_writer & gj, thscrap * scrap, thmap * map, int lang)
+{
+  thdb2dprj * prj = scrap->proj;
+  double z = thisnan(scrap->z) ? 0.0 : scrap->z + prj->rshift_z;
+  std::string map_title = thgeojson_text(map->title, lang), scrap_title = thgeojson_text(scrap->title, lang);
+  thexpuni xu;
+  xu.resol = 0.1;  // as in the shapefile and DXF exports
+  std::vector<std::pair<bool, thgeojson_coords>> rings;
+  thgeojson_coords coords;
+
+  // outline
+  xu.parse_scrap(scrap);
+  for (const thexpuni_part & part : xu.m_part_list) {
+    coords.clear();
+    for (const thexpuni_data & d : part.m_point_list)
+      coords.push_back(thgeojson_writer::convert(d.m_x, d.m_y, z));
+    rings.emplace_back(part.m_outer, coords);
+  }
+  gj.polygons(thgeojson_make_polygons(rings));
+  gj.property_str("kind", "scrap");
+  gj.property_str("name", scrap->name);
+  gj.property_str("title", scrap_title);
+  gj.property_str("survey", (scrap->fsptr != NULL) ? scrap->fsptr->get_full_name() : NULL);
+  gj.property_str("map", map->name);
+  gj.property_str("map_title", map_title);
+  gj.write_feature();
+
+  // objects
+  th2ddataobject * obj;
+  thpoint * ppt;
+  thline * pln;
+  tharea * parea;
+  for (obj = scrap->fs2doptr; obj != NULL; obj = obj->nscrapoptr) {
+    switch (obj->get_class_id()) {
+
+      case TT_POINT_CMD: {
+        ppt = dynamic_cast<thpoint*>(obj);
+        gj.point(thgeojson_writer::convert(ppt->point->xt + prj->rshift_x, ppt->point->yt + prj->rshift_y, z));
+        gj.property_str("kind", "point");
+        gj.property_str("type", thmatch_string(ppt->type, thtt_point_types));
+        gj.property_str("subtype", (ppt->type != TT_POINT_TYPE_U) ?
+          thmatch_string(ppt->subtype, thtt_point_subtypes) : ppt->m_subtype_str);
+        const std::string * text = ppt->get_text();
+        gj.property_str("text", (text != nullptr) ? thgeojson_text(text->c_str(), lang) : std::string());
+        std::string station;
+        if ((ppt->type == TT_POINT_TYPE_STATION) && (ppt->station_name.id > 0)) {
+          thdb1ds * st = &(thdb.db1d.station_vec[ppt->station_name.id - 1]);
+          station = thobjectname_print_full_name(st->name, st->survey);
+        }
+        gj.property_str("station", station);
+        gj.property_str("scrap", scrap->name);
+        gj.property_str("map", map->name);
+        gj.write_feature();
+        break;
+      }
+
+      case TT_LINE_CMD:
+        pln = dynamic_cast<thline*>(obj);
+        xu.parse_line(pln);
+        for (const thexpuni_part & part : xu.m_part_list) {
+          coords.clear();
+          for (const thexpuni_data & d : part.m_point_list)
+            coords.push_back(thgeojson_writer::convert(d.m_x, d.m_y, z));
+          if (coords.size() < 2)
+            continue;
+          gj.line_string(coords);
+          gj.property_str("kind", "line");
+          gj.property_str("type", thmatch_string(pln->type, thtt_line_types));
+          gj.property_str("subtype", (pln->type != TT_LINE_TYPE_U) ?
+            thmatch_string(part.m_lp->subtype, thtt_line_subtypes) : pln->m_subtype_str);
+          gj.property_str("text", (pln->type == TT_LINE_TYPE_LABEL) ? thgeojson_text(pln->text, lang) : std::string());
+          gj.property_str("scrap", scrap->name);
+          gj.property_str("map", map->name);
+          gj.write_feature();
+        }
+        break;
+
+      case TT_AREA_CMD:
+        parea = dynamic_cast<tharea*>(obj);
+        if (parea->m_outline_line == NULL)
+          break;
+        xu.clear();
+        xu.polygon_start_ring(true);
+        xu.polygon_insert_line(parea->m_outline_line.get(), false);
+        xu.polygon_close_ring();
+        rings.clear();
+        coords.clear();
+        for (const thexpuni_data & d : xu.m_part_list.front().m_point_list)
+          coords.push_back(thgeojson_writer::convert(d.m_x, d.m_y, z));
+        rings.emplace_back(true, coords);
+        gj.polygons(thgeojson_make_polygons(rings));
+        gj.property_str("kind", "area");
+        gj.property_str("type", thmatch_string(parea->type, thtt_area_types));
+        gj.property_str("subtype", parea->m_subtype_str);
+        gj.property_str("scrap", scrap->name);
+        gj.property_str("map", map->name);
+        gj.write_feature();
+        break;
+    }
+  }
+}
+
+
+void thexpmap::export_geojson(class thdb2dxm * maps, class thdb2dprj * prj)
+{
+  if (prj->type != TT_2DPROJ_PLAN) {
+    thwarning("unable to export GeoJSON from non plan projection");
+    return;
+  }
+
+  if (thcfg.outcs == TTCS_LOCAL) {
+    thwarning("data not georeferenced -- unable to export GeoJSON file");
+    return;
+  }
+
+  if (maps == NULL) {
+    thwarning(std::format("{} [{}] -- no selected projection data -- {}",
+      this->src.name, this->src.line, this->projstr));
+    return;
+  }
+
+  thdb.db2d.process_areas_in_projection(prj);
+
+  const char * fnm = this->get_output("cave.geojson");
+  FILE * out = fopen(fnm, "wb");
+  if (out == NULL) {
+    thwarning(std::format("can't open {} for output",fnm));
+    return;
+  }
+  this->register_output(fnm);
+
+#ifdef THDEBUG
+  thprint(std::format("\n\nwriting {}\n", fnm));
+#else
+  thprint(std::format("writing {} ... ", fnm));
+  thtext_inline = true;
+#endif
+
+  thgeojson_writer gj(out, false);
+  gj.start(thgeojson_cave_name(this->db, this->layout->lang));
+
+  // maps and scraps in the same order as in the KML export; a scrap in
+  // several selected maps is written once, with the first of them
+  thdb2dxm * cmap;
+  thdb2dxs * cbm;
+  thdb2dmi * cmi;
+  thscrap * scrap;
+  std::set<thscrap *> done;
+  for (cmap = maps; cmap != NULL; cmap = cmap->next_item) {
+    for (cbm = cmap->first_bm; cbm != NULL; cbm = cbm->next_item) {
+      if (cbm->mode != TT_MAPITEM_NORMAL)
+        continue;
+      for (cmi = cbm->bm->last_item; cmi != NULL; cmi = cmi->prev_item) {
+        if (cmi->type != TT_MAPITEM_NORMAL)
+          continue;
+        scrap = dynamic_cast<thscrap*>(cmi->object);
+        if (done.insert(scrap).second)
+          thgeojson_export_scrap(gj, scrap, cbm->bm, this->layout->lang);
+      }
+    }
+  }
+
+  gj.finish();
+  fclose(out);
+  thgeojson_warn_skipped(gj);
+  if (gj.feature_count() == 0)
+    thwarning("no scraps with map data in selected maps -- GeoJSON file is empty");
 
 #ifdef THDEBUG
 #else
