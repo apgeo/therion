@@ -7126,3 +7126,24 @@ ru: стрелка
 sk: šípka
 sl: puščica krivulje
 
+therion: The file contains empty objects:
+en: The file contains empty objects:
+
+therion: lines without points: %d
+en: lines without points: %d
+
+therion: areas without border lines: %d
+en: areas without border lines: %d
+
+therion: Delete the empty objects before saving?
+en: Delete the empty objects before saving?
+
+therion: To look at them first, cancel saving and use Edit - Select next empty object.
+en: To look at them first, cancel saving and use Edit - Select next empty object.
+
+therion: Select next empty object
+en: Select next empty object
+
+therion: There are no empty objects.
+en: There are no empty objects.
+

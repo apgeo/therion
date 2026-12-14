@@ -715,7 +715,11 @@ proc xth_app_make {} {
     set oactive cp
   }
   xth_te_save_all
+  set xth(me,empty,cancel) 0
   xth_me_save_file 0
+  if {$xth(me,empty,cancel)} {
+    return
+  }
   switch $oactive {
     cp {}
     default {
@@ -754,7 +758,7 @@ proc xth_app_autosave_schedule {} {
 proc xth_app_autosave {} {
   global xth
   switch $xth(app,active) {
-    me {xth_me_save_file 0}
+    me {xth_me_save_file 0 0}
     te {xth_te_save_all}
   }
   xth_app_autosave_schedule

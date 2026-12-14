@@ -291,7 +291,7 @@ proc xth_me_cmds_create {typ id ix} {
 }
 
 
-proc xth_me_cmds_update_list_ft {f t} {
+proc xth_me_cmds_update_list_ft {f t {upd 1}} {
   global xth
   if {[string length $f] == 0} {
     set f 0
@@ -300,11 +300,11 @@ proc xth_me_cmds_update_list_ft {f t} {
     set t [llength $xth(me,cmds,xlist)]
   }
   for {set ii $f} {$ii < $t} {incr ii} {
-    xth_me_cmds_update_list [lindex $xth(me,cmds,xlist) $ii]
+    xth_me_cmds_update_list [lindex $xth(me,cmds,xlist) $ii] $upd
   }
 }
 
-proc xth_me_cmds_update_list {id} {
+proc xth_me_cmds_update_list {id {upd 1}} {
   global xth
   set ix [lsearch $xth(me,cmds,xlist) $id]
   switch $xth(me,cmds,$id,ct) {
@@ -338,7 +338,9 @@ proc xth_me_cmds_update_list {id} {
   }
   set xth(me,cmds,list) [lreplace $xth(me,cmds,list) $ix $ix $cstr]
   set xth(me,cmds,$id,listix) $ix
-  update idletasks
+  if {$upd} {
+    update idletasks
+  }
 }
 
 

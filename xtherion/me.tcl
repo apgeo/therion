@@ -285,6 +285,8 @@ proc xth_me_create_file {} {
   set xth(me,fnewf) 1
   set xth(me,fopen) 1
   set xth(me,fsave) 0
+  set xth(me,empty,unchecked) 0
+  set xth(me,empty,declined) {}
   set xth(me,mtime) 0
 
   set xth(me,nimgs) 0
@@ -459,12 +461,20 @@ proc xth_me_before_close_file {btns} {
       -font $xth(gui,lfont)]
     switch $wtd {
       0 {
-	if {[xth_me_save_file 0] == 0} {
+	if {[xth_me_save_file 0 2] == 0} {
 	  return 0
 	}
       }
       1 {}
       default {return 0}
+    }
+  } elseif {$xth(me,empty,unchecked)} {
+    # saved by the automatic save, which does not look for empty objects
+    if {![xth_me_cmds_check_empty 1]} {
+      return 0
+    }
+    if {$xth(me,fsave) && ([xth_me_save_file 0 0] == 0)} {
+      return 0
     }
   }
   return 1
@@ -683,7 +693,9 @@ proc xth_me_open_file {dialogid fname fline} {
 }
 
 
-proc xth_me_save_file {dialogid} {
+# check: 0 = do not look for empty objects (automatic save), 1 = look for
+# them, except in the object being drawn, 2 = look for all of them
+proc xth_me_save_file {dialogid {check 1}} {
 
   global xth
   if {$xth(me,fopen) == 0} {
@@ -693,7 +705,17 @@ proc xth_me_save_file {dialogid} {
   xth_me_cmds_update {}
   
   # let's check if we need to save
-  if {!($xth(me,fnewf) || $xth(me,fsave) || $dialogid)} {
+  set need [expr {$xth(me,fnewf) || $xth(me,fsave) || $dialogid}]
+
+  # offer to delete empty lines and areas (not when saving automatically,
+  # but a file saved that way is checked at the next save or close)
+  if {$check && ($need || $xth(me,empty,unchecked))} {
+    if {![xth_me_cmds_check_empty [expr {$check > 1}]]} {
+      return 0
+    }
+    set need [expr {$need || $xth(me,fsave)}]
+  }
+  if {!$need} {
     return 1
   }
   
@@ -744,6 +766,9 @@ proc xth_me_save_file {dialogid} {
   set xth(me,mtime) [file mtime $fname]
   set xth(me,fnewf) 0
   set xth(me,fsave) 0
+  if {!$check} {
+    set xth(me,empty,unchecked) 1
+  }
   
   # if SaveAs, then redisplay the file
   if {$dialogid} {
@@ -2579,6 +2604,7 @@ $xth(me,menu,edit) add checkbutton -label [mc "Hide inactive scraps"] -variable 
 
 $xth(me,menu,edit) add separator
 $xth(me,menu,edit) add command -label [mc "Convert eligible lines to curves"] -command xth_me_cmds_line_allpoly2bezier
+$xth(me,menu,edit) add command -label [mc "Select next empty object"] -command xth_me_cmds_select_next_empty
 
 set xth(me,menu,edit,undo) [$xth(me,menu,edit) index [mc "Undo"]]
 set xth(me,menu,edit,redo) [$xth(me,menu,edit) index [mc "Redo"]]

@@ -4014,3 +4014,233 @@ proc xth_me_cmds_shiftft {fromx fromy tox toy} {
   xth_me_cmds_select [list $selid $selpid]
   update idletasks
 }
+
+
+# xth_me_cmds_find_empty --
+#
+# Returns a list of {id kind} for the lines without points (nopoints) and
+# the areas without border lines (noborder). While a line or an area border
+# is being drawn, the selected object is left out unless all is set.
+
+proc xth_me_cmds_find_empty {{all 0}} {
+  global xth
+  set res {}
+  set skip -1
+  if {(!$all) && (($xth(me,cmds,mode) == 2) || ($xth(me,cmds,mode) == 3))} {
+    set skip $xth(me,cmds,selid)
+  }
+  foreach id $xth(me,cmds,xlist) {
+    if {$id == $skip} {continue}
+    switch $xth(me,cmds,$id,ct) {
+      3 {
+        if {[llength $xth(me,cmds,$id,xplist)] < 2} {
+          lappend res [list $id nopoints]
+        }
+      }
+      6 {
+        if {[llength $xth(me,cmds,$id,xllist)] < 2} {
+          lappend res [list $id noborder]
+        }
+      }
+    }
+  }
+  return $res
+}
+
+
+# xth_me_cmds_delete_many --
+#
+# Deletes the objects of the list in one pass (as xth_me_cmds_delete does for
+# one object, but the object list is renumbered only once). It is one step
+# for undo and redo.
+
+proc xth_me_cmds_delete_many {ids} {
+  global xth
+  # a selected object that stays is left selected
+  set sel $xth(me,cmds,selid)
+  if {($sel != 0) && ([lsearch $ids $sel] > -1)} {
+    xth_me_cmds_select 0
+    set sel 0
+  }
+  set del {}
+  foreach id $ids {
+    lappend del [list [lsearch $xth(me,cmds,xlist) $id] $id]
+  }
+  # from the end of the list, so that the indexes stay valid
+  set del [lsort -integer -decreasing -index 0 $del]
+  foreach d $del {
+    set ix [lindex $d 0]
+    set xth(me,cmds,list) [lreplace $xth(me,cmds,list) $ix $ix]
+    set xth(me,cmds,xlist) [lreplace $xth(me,cmds,xlist) $ix $ix]
+    xth_me_cmds_erase [lindex $d 1]
+  }
+  xth_me_cmds_update_list_ft [lindex $del end 0] {} 0
+  update idletasks
+  set newx [lsearch $xth(me,cmds,xlist) $sel]
+  $xth(ctrl,me,cmds).cl.l selection clear 0 end
+  $xth(ctrl,me,cmds).cl.l selection set $newx $newx
+  $xth(ctrl,me,cmds).cl.l see $newx
+  set undel [lreverse $del]
+  xth_me_unredo_action [mc "deleting"] \
+    "xth_me_cmds_undelete_many [list $undel]" \
+    "xth_me_cmds_delete_many [list $ids]"
+  xth_me_cmds_update_buttons
+}
+
+
+proc xth_me_cmds_undelete_many {pairs} {
+  global xth
+  if {$xth(me,cmds,selid) != 0} {
+    xth_me_cmds_select 0
+  }
+  foreach p $pairs {
+    set ix [lindex $p 0]
+    set xth(me,cmds,list) [linsert $xth(me,cmds,list) $ix {}]
+    set xth(me,cmds,xlist) [linsert $xth(me,cmds,xlist) $ix [lindex $p 1]]
+  }
+  xth_me_cmds_update_list_ft [lindex $pairs 0 0] {} 0
+  update idletasks
+  foreach p $pairs {
+    xth_me_cmds_draw [lindex $p 1]
+  }
+  xth_me_cmds_select [list [lindex $pairs end 1] 0]
+  xth_me_cmds_update_buttons
+}
+
+
+# xth_me_cmds_check_empty --
+#
+# Called before the file is saved or closed. If there are empty objects,
+# asks whether to delete them. Returns 0 if saving should be cancelled, 1
+# otherwise. With all set, the object being drawn is checked as well. The
+# deletion can be undone. The file counts as checked afterwards, unless the
+# object being drawn (left out of the check) is empty; objects for which the
+# answer was No are not asked about again.
+
+proc xth_me_cmds_check_empty {{all 0}} {
+  global xth
+  set xth(me,empty,cancel) 0
+  set empty [xth_me_cmds_find_empty $all]
+  set ids {}
+  set asked 0
+  foreach itm $empty {
+    lappend ids [lindex $itm 0]
+    if {[lsearch $xth(me,empty,declined) [lindex $itm 0]] < 0} {
+      set asked 1
+    }
+  }
+  if {!$asked} {
+    set xth(me,empty,unchecked) [xth_me_cmds_empty_drawn $all]
+    return 1
+  }
+  foreach kind {nopoints noborder} {
+    set cnt($kind) 0
+  }
+  foreach itm $empty {
+    incr cnt([lindex $itm 1])
+  }
+  set msg [mc "The file contains empty objects:"]
+  append msg "\n"
+  if {$cnt(nopoints) > 0} {
+    append msg "\n" [format [mc "lines without points: %d"] $cnt(nopoints)]
+  }
+  if {$cnt(noborder) > 0} {
+    append msg "\n" [format [mc "areas without border lines: %d"] $cnt(noborder)]
+  }
+  append msg "\n\n" [mc "Delete the empty objects before saving?"]
+  append msg "\n" [mc "To look at them first, cancel saving and use Edit - Select next empty object."]
+  set wtd [MessageDlg $xth(gui,message) -parent $xth(gui,main) \
+    -icon warning -type yesnocancel -default 1 \
+    -message $msg -font $xth(gui,lfont)]
+  switch $wtd {
+    0 {
+      set selid $xth(me,cmds,selid)
+      set selpid $xth(me,cmds,selpid)
+      set mode $xth(me,cmds,mode)
+      set selix [lsearch $xth(me,cmds,xlist) $selid]
+      set cursor [$xth(gui,main) cget -cursor]
+      $xth(gui,main) configure -cursor watch
+      update idletasks
+      set rc [catch {xth_me_cmds_delete_many $ids} err opts]
+      $xth(gui,main) configure -cursor $cursor
+      if {$rc} {
+        return -options $opts $err
+      }
+      # back to what was selected, and to drawing it
+      if {[lsearch $xth(me,cmds,xlist) $selid] > -1} {
+        xth_me_cmds_select [list $selid $selpid]
+        if {($mode == 2) || ($mode == 3)} {
+          xth_me_cmds_set_mode $mode
+        }
+      } else {
+        set last [expr [llength $xth(me,cmds,xlist)] - 1]
+        if {$selix > $last} {
+          set selix $last
+        }
+        xth_me_cmds_select [lindex $xth(me,cmds,xlist) $selix]
+      }
+    }
+    1 {
+      set xth(me,empty,declined) $ids
+    }
+    default {
+      set xth(me,empty,cancel) 1
+      return 0
+    }
+  }
+  set xth(me,empty,unchecked) [xth_me_cmds_empty_drawn $all]
+  return 1
+}
+
+
+# 1 if the object being drawn, which a check without all leaves out, is empty
+
+proc xth_me_cmds_empty_drawn {all} {
+  global xth
+  if {$all} {
+    return 0
+  }
+  return [expr {[llength [xth_me_cmds_find_empty 1]] > [llength [xth_me_cmds_find_empty]]}]
+}
+
+
+# xth_me_cmds_select_next_empty --
+#
+# Selects the next empty object after the selected one (see
+# xth_me_cmds_find_empty), starting over at the top of the list.
+
+proc xth_me_cmds_select_next_empty {} {
+  global xth
+  if {!$xth(me,fopen)} {
+    return
+  }
+  xth_me_cmds_update {}
+  set empty [xth_me_cmds_find_empty]
+  if {[llength $empty] == 0} {
+    MessageDlg $xth(gui,message) -parent $xth(gui,main) \
+      -icon info -type ok \
+      -message [mc "There are no empty objects."] \
+      -font $xth(gui,lfont)
+    return
+  }
+  set ids {}
+  foreach itm $empty {
+    lappend ids [lindex $itm 0]
+  }
+  set cur [lsearch $xth(me,cmds,xlist) $xth(me,cmds,selid)]
+  set next [lindex $ids 0]
+  foreach id $ids {
+    if {[lsearch $xth(me,cmds,xlist) $id] > $cur} {
+      set next $id
+      break
+    }
+  }
+  xth_me_cmds_select $next
+  if {$xth(me,cmds,$next,ct) == 3} {
+    xth_ctrl_scroll_to me line
+    xth_ctrl_maximize me line
+  } else {
+    xth_ctrl_scroll_to me ac
+    xth_ctrl_maximize me ac
+  }
+}
