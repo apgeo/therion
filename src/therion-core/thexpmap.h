@@ -259,6 +259,18 @@ class thexpmap : public thexport {
    
   void process_db(class thdatabase * dbp) override;
 
+  /**
+   * Select maps of the exported projection.
+   */
+
+  class thdb2dxm * select_maps();
+
+  /**
+   * Return output format, as in the -fmt option.
+   */
+
+  const char * get_format_name() const override;
+
 
   /**
    * Parse export projection.

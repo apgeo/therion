@@ -384,7 +384,7 @@ void thattr::analyze_fields()
 }
 
 
-void thattr::export_dbf(const char * fname, int encoding)
+bool thattr::export_dbf(const char * fname, int encoding)
 {
   // Create file.
   DBFHandle h;
@@ -394,12 +394,13 @@ void thattr::export_dbf(const char * fname, int encoding)
   thattr_id2attr_map::iterator ai;
   thattr_field_list::iterator fli;
   std::string enc;
+  bool written = true;
 
   this->analyze_fields();
   h = DBFCreate(fname);
   if (h == NULL) {
     thwarning(std::format("unable to open file for output -- {}", fname));
-    return;
+    return false;
   }
 
   // Create fields.
@@ -420,6 +421,7 @@ void thattr::export_dbf(const char * fname, int encoding)
     cf->m_xdbf_field = DBFAddField(h, cf->m_xdbf_name.c_str(), ftype, cf->m_xdbf_width, cf->m_xdbf_decimals); 
     if (cf->m_xdbf_field == -1) {
       thwarning(std::format("error writing to {}", fname));
+      written = false;
       goto EXPORT_DBF_EXIT;
     }
   }
@@ -453,6 +455,7 @@ void thattr::export_dbf(const char * fname, int encoding)
   // Close DBF file.
 EXPORT_DBF_EXIT:
   DBFClose(h);
+  return written;
 }
 
 
@@ -516,7 +519,7 @@ void thattr::export_mp_object_end(FILE * f, long user_id)
 
 
 
-void thattr::export_txt(const char * fname, int /*encoding*/) // TODO unused parameter encoding
+bool thattr::export_txt(const char * fname, int /*encoding*/) // TODO unused parameter encoding
 {
   // Create file.
   FILE * f;
@@ -531,7 +534,7 @@ void thattr::export_txt(const char * fname, int /*encoding*/) // TODO unused par
   f = fopen(fname, "wb");
   if (f == NULL) {
     thwarning(std::format("unable to open file for output -- {}", fname));
-    return;
+    return false;
   }
 
   // Create fields.
@@ -564,12 +567,12 @@ void thattr::export_txt(const char * fname, int /*encoding*/) // TODO unused par
   }
 
   fclose(f);
-
+  return true;
 }
 
 
 
-void thattr::export_kml(const char * fname, const char * name_field, const char * title)
+bool thattr::export_kml(const char * fname, const char * name_field, const char * title)
 {
   // Create file.
   FILE * f;
@@ -586,13 +589,13 @@ void thattr::export_kml(const char * fname, const char * name_field, const char 
   
   if ((lat == NULL) || (lon == NULL)) {
     thwarning("geographical reference is not associated with table");
-    return;
+    return false;
   }
   
   f = fopen(fname, "wb");
   if (f == NULL) {
     thwarning(std::format("unable to open file for output -- {}", fname));
-    return;
+    return false;
   }
 
   fprintf(f,"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://earth.google.com/kml/2.0\">\n<Document>\n");
@@ -645,12 +648,12 @@ void thattr::export_kml(const char * fname, const char * name_field, const char 
   
   fprintf(f,"</Document>\n</kml>\n");  
   fclose(f);
-  
+  return true;
 }
 
 
 
-void thattr::export_html(const char * fname, const char * title, int /*encoding*/) // TODO unused parameter encoding
+bool thattr::export_html(const char * fname, const char * title, int /*encoding*/) // TODO unused parameter encoding
 {
   // Create file.
   FILE * f;
@@ -666,7 +669,7 @@ void thattr::export_html(const char * fname, const char * title, int /*encoding*
   f = fopen(fname, "wb");
   if (f == NULL) {
     thwarning(std::format("unable to open file for output -- {}", fname));
-    return;
+    return false;
   }
 
   // Create fields.
@@ -768,6 +771,7 @@ void thattr::export_html(const char * fname, const char * title, int /*encoding*
   fprintf(f,"</body>\n</html>\n");
 
   fclose(f);
+  return true;
 }
 
 

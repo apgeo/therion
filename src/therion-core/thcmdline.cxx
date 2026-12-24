@@ -69,6 +69,7 @@ void thcmdline::process(int argc, char * argv[])
   // 1. let's search for options
   int oc;
   int oindex = 0;
+  const char * results_groups = NULL;
   static struct option thlong_options[] = 
   {
     {"help",no_argument,NULL,'h'},
@@ -84,6 +85,7 @@ void thcmdline::process(int argc, char * argv[])
     {"generate-output-crc",no_argument,NULL,THPS_CRC_GENERATE},
     {"verify-output-crc",no_argument,NULL,THPS_CRC_VERIFY},
     {"diagnostics",required_argument,NULL,THPS_DIAGNOSTICS},
+    {"diagnostics-results",required_argument,NULL,THPS_DIAGNOSTICS_RESULTS},
     {"version",no_argument,NULL,'v'},
     {"bezier",no_argument,NULL,'b'},
     {NULL, 0, NULL, 0}
@@ -157,6 +159,10 @@ void thcmdline::process(int argc, char * argv[])
         get_thdiag().set_output_file(optarg);
         break;
 
+      case THPS_DIAGNOSTICS_RESULTS:
+        results_groups = optarg;
+        break;
+
       //case 'u':
       //  thcfg.set_file_state(THCFG_UPDATE);
       //  break;
@@ -212,6 +218,10 @@ void thcmdline::process(int argc, char * argv[])
     }
       
   }
+
+  // when the output file is known, so that an error is written there
+  if (results_groups != NULL)
+    get_thdiag().results.select_groups(results_groups);
 
 
   // 2. let's search for program arguments

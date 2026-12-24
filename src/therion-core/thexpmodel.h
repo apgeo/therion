@@ -238,6 +238,12 @@ class thexpmodel : public thexport {
    */
    
   void process_db(class thdatabase * dbp) override;
+
+  /**
+   * Return output format, as in the -fmt option.
+   */
+
+  const char * get_format_name() const override;
   
 };
 

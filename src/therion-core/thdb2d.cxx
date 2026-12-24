@@ -1159,6 +1159,75 @@ void thdb2d::log_selection(thdb2dxm * maps, thdb2dprj * prj) {
 
 
 
+// Projection name, as in the scrap distortions table of the log.
+static std::string thdb2d_projection_name(const thdb2dprj * prj)
+{
+  return std::format("{}{}{}", thmatch_string(prj->type,thtt_2dproj), strlen(prj->index) > 0 ? ":" : "", prj->index);
+}
+
+
+static thresults_object thdb2d_result_object(const thdataobject * obj)
+{
+  return {obj->name, obj->fsptr != NULL ? obj->fsptr->get_full_name() : ""};
+}
+
+
+void thdb2d::record_distortions(thdb2dprj * prj)
+{
+  if (prj->type == TT_2DPROJ_NONE)
+    return;
+  auto & results = get_thdiag().results;
+  if (!results.projections)
+    results.projections.emplace();
+  if (!results.scraps)
+    results.scraps.emplace();
+  const std::string name = thdb2d_projection_name(prj);
+  results.projections->push_back({name, prj->amaxdist});
+  for (const thscrap * ps = prj->first_scrap; ps != NULL; ps = ps->proj_next_scrap)
+    results.scraps->push_back({name, thdb2d_result_object(ps), ps->avdist, ps->maxdist});
+}
+
+
+void thdb2d::record_selection(thdb2dxm * maps, thdb2dprj * prj, int lang)
+{
+  auto & results = get_thdiag().results;
+  if (!results.selection)
+    results.selection.emplace();
+  auto & selection = results.selection->emplace_back();
+  selection.output = results.current_output.value_or(0);
+  selection.projection = thdb2d_projection_name(prj);
+
+  const double shift_z = (prj->type == TT_2DPROJ_PLAN) ? prj->shift_z : 0.0;
+  const auto selected = [&](const thdataobject * obj, double z) {
+    return thresults_selected{thdb2d_result_object(obj), ths2txt(obj->title, lang), z + shift_z};
+  };
+  const auto add_map = [&](thmap * map) {
+    if (strlen(map->name) == 0)  // made by therion to hold the selected scraps
+      return;
+    map->calc_z();
+    selection.maps.push_back(selected(map, map->z));
+  };
+
+  // the same maps and scraps as in log_selection()
+  for (const auto * cmap = maps; cmap != NULL; cmap = cmap->next_item) {
+    add_map(cmap->map);
+    for (const auto * cbm = cmap->first_bm; cbm != NULL; cbm = cbm->next_item) {
+      if (cbm->mode != TT_MAPITEM_NORMAL)
+        continue;
+      if (cbm->bm->id != cmap->map->id)
+        add_map(cbm->bm);
+      for (const auto * cmi = cbm->bm->first_item; cmi != NULL; cmi = cmi->next_item) {
+        if (cmi->type != TT_MAPITEM_NORMAL)
+          continue;
+        const auto * cs = dynamic_cast<thscrap*>(cmi->object);
+        if ((cs != NULL) && (!cs->centerline_io))
+          selection.scraps.push_back(selected(cs, cs->z));
+      }
+    }
+  }
+}
+
+
 void thdb2d::process_projection(thdb2dprj * prj)
 {
   if (prj->processed)
@@ -1223,6 +1292,8 @@ void thdb2d::process_projection(thdb2dprj * prj)
   this->pp_smooth_joins(prj);
   this->pp_calc_limits(prj);
   this->pp_calc_distortion(prj);
+  if (get_thdiag().is_requested())
+    this->record_distortions(prj);
   
 #ifdef THDEBUG
   // Suppress "unused variable" warning.
@@ -3578,6 +3649,7 @@ void thdb2d::process_areas_in_projection(thdb2dprj * prj)
   thexpmap_log_log_file("data.log",
   "####################### metapost log file ########################\n",
   "#################### end of metapost log file ####################\n",true);
+  get_thdiag().add_tool_log("metapost", retcode == EXIT_SUCCESS, "data.log");
   if (retcode != EXIT_SUCCESS) {
     throw thexception(std::format("metapost exit code -- {}", retcode));
   }

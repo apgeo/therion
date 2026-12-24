@@ -816,7 +816,8 @@ The full syntax is
         [-s <source-file>] [-p <search-path>]
         [-b/--bezier]
         [-d] [-x] [--use-extern-libs]
-        [--diagnostics <file>] [<cfg-file>]|
+        [--diagnostics <file>] [--diagnostics-results <groups>]
+        [<cfg-file>]|
 
 or
 
@@ -848,7 +849,7 @@ or
   temporary directory named |thTMPDIR| (in your system temporary
   directory) and does not delete any temporary files.
 
-* \NEW{6.4.2}|--diagnostics <file>| =
+* \NEW{6.4.3}|--diagnostics <file>| =
         Write all warnings and errors of the run into the given file as
         a JSON document, for programs that run Therion (editors, scripts,
         continuous integration). The messages are the same as in the log;
@@ -861,8 +862,8 @@ or
 
 |{
   "format": "therion-diagnostics",
-  "format_version": 1,
-  "therion": "6.4.2",
+  "format_version": 2,
+  "therion": "6.4.3",
   "status": "error",
   "diagnostics": [
     {"severity": "warning", "file": "cave.th", "line": 12,
@@ -873,6 +874,58 @@ or
                   "survey": "upper.cave", "reference": "7@upper"}]}
   ]
 }|
+
+        If the run got far enough, the document has also a |results| object
+        with the values Therion computed (see the next option).
+
+* \NEW{6.4.3}|--diagnostics-results <groups>| =
+        Choose the results written to the |--diagnostics| file.
+        |<groups>| is a comma separated list (without spaces) of names from
+        the following list, |default| (all groups except |tools|), |all| or
+        |none|, e.g.~|default,tools|. If the option is not used, the default
+        groups are written. A group is present only if the run reached the
+        stage which computes it; a run which failed later still has it.
+
+        Lengths, coordinates and altitudes are in metres, angles in degrees,
+        distortions in per cent and relative errors are fractions
+        (0.01 is 1\,\%). Numbers are not rounded; |null| means that the value
+        is not known. Stations, scraps and maps are given by |name| and full
+        |survey| name.
+
+        \list
+        * |outputs| = for each |export| command its type, format (as in the
+          |-fmt| option) and output file, if known, and |status|: |ok| if the file was
+          written, |failed| otherwise. With |--generate-output-crc| or
+          |--verify-output-crc| also the result of the |crc| check.
+        * |coordinates| = output coordinate system, meridian convergence and
+          magnetic declinations on January 1 of the surveyed years
+        * |undated_surveys| = undated surveys in a project with dated ones; the
+          declination of the first surveyed year was used for them, if it
+          could be calculated
+        * |loop_closure| = program which calculated the coordinates
+          (|therion| or |survex|) and the average relative loop error
+        * |loops| = stations, number of legs, length, and absolute, relative
+          and X, Y, Z error of each loop, as calculated by Therion.
+          A station with |"equate": true| is another name of the
+          previous station.
+        * |surveys| = lengths, number of stations, shots and entrances, and
+          the highest and lowest station of each survey including its
+          subsurveys. The survey with an empty name is the whole project.
+        * |projections| = average distortion of the scraps in each processed
+          projection
+        * |scraps| = average and maximal distortion of each scrap
+        * |selection| = maps and scraps selected for each map export, with
+          title and average altitude; |output| is the position of the export
+          in |outputs|, counted from 0
+        * |proj| = version of the PROJ library and the coordinate
+          transformations used; written when all exports are finished
+        * |tools| = log files of MetaPost, pdfTeX and cavern as they
+          are, each with the name of the |tool|, its |status| and the export
+          it was run for (|output|). The |transcription| of the cavern log
+          gives the stations and the places in the input which the log
+          refers to by numbers. They may be long, so they are written only
+          on request.
+        \endlist
 
 %* |-g| =
 %  Using this option you can generate a new configuration file.

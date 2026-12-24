@@ -231,6 +231,12 @@ void thexptable::export_survey_entrances(thsurvey * survey)
 
 
 
+const char * thexptable::get_format_name() const
+{
+  return thmatch_string(this->format, thtt_exptable_fmt);
+}
+
+
 void thexptable::process_db(class thdatabase * dbp) 
 {
   this->db = dbp;
@@ -409,16 +415,16 @@ void thexptable::process_db(class thdatabase * dbp)
 
   switch (this->format) {
     case TT_EXPTABLE_FMT_TXT:
-      this->m_table.export_txt(fname, this->encoding);
+      this->output_written = this->m_table.export_txt(fname, this->encoding);
       break;
     case TT_EXPTABLE_FMT_HTML:
-      this->m_table.export_html(fname, title.c_str(), this->encoding);
+      this->output_written = this->m_table.export_html(fname, title.c_str(), this->encoding);
       break;
     case TT_EXPTABLE_FMT_DBF:
-      this->m_table.export_dbf(fname, this->encoding);
+      this->output_written = this->m_table.export_dbf(fname, this->encoding);
       break;
     case TT_EXPTABLE_FMT_KML:
-      this->m_table.export_kml(fname, (this->export_mode == TT_EXP_CONTLIST) ? "Comment" : "Title", title.c_str());
+      this->output_written = this->m_table.export_kml(fname, (this->export_mode == TT_EXP_CONTLIST) ? "Comment" : "Title", title.c_str());
       break;
   }
 

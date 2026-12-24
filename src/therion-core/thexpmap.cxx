@@ -319,6 +319,21 @@ void thexpmap::parse_projection(class thdatabase * dbp) {
 
 
 
+thdb2dxm * thexpmap::select_maps()
+{
+  auto * maps = this->db->db2d.select_projection(this->projptr);
+  if (get_thdiag().is_requested())
+    this->db->db2d.record_selection(maps, this->projptr, this->layout->lang);
+  return maps;
+}
+
+
+const char * thexpmap::get_format_name() const
+{
+  return thmatch_string(this->format, thtt_expmap_fmt);
+}
+
+
 void thexpmap::process_db(class thdatabase * dbp) 
 {
   
@@ -350,24 +365,24 @@ void thexpmap::process_db(class thdatabase * dbp)
   // the export it self
   switch (this->format) {
     case TT_EXPMAP_FMT_3D:
-      this->export_uni(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_uni(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_PDF:
     case TT_EXPMAP_FMT_XHTML:
     case TT_EXPMAP_FMT_SVG:
-      this->export_pdf(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_pdf(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_SHP:
-      this->export_shp(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_shp(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_KML:
-      this->export_kml(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_kml(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_BBOX:
-      this->export_bbox(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_bbox(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_DXF:
-      this->export_dxf(thdb.db2d.select_projection(this->projptr),this->projptr);
+      this->export_dxf(this->select_maps(),this->projptr);
       break;
     case TT_EXPMAP_FMT_XVI:
       this->export_xvi(this->projptr);
@@ -747,6 +762,7 @@ void thexpmap::export_xvi(class thdb2dprj * prj)
   
   fclose(pltf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -1197,6 +1213,7 @@ void thexpmap::export_th2(class thdb2dprj * prj)
   fclose(pltf);
 
 
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -2390,6 +2407,7 @@ if (ENC_NEW.NFSS==0) {
     thexpmap_log_log_file("data.log",
     "####################### metapost log file ########################\n",
     "#################### end of metapost log file ####################\n",true);
+    get_thdiag().add_tool_log("metapost", retcode == EXIT_SUCCESS, "data.log");
     if (retcode != EXIT_SUCCESS) {
       throw thexception(std::format("metapost exit code -- {}", retcode));
     }
@@ -2402,6 +2420,7 @@ if (ENC_NEW.NFSS==0) {
     com = "thpdf";
 */
 
+      bool written = true;
       switch (this->format) {
 
     case TT_EXPMAP_FMT_PDF:
@@ -2427,6 +2446,7 @@ if (ENC_NEW.NFSS==0) {
       thexpmap_log_log_file("data.log",
       "######################## pdftex log file #########################\n",
       "##################### end of pdftex log file #####################\n",false);
+      get_thdiag().add_tool_log("pdftex", retcode == EXIT_SUCCESS, "data.log");
       if (retcode != EXIT_SUCCESS) {
         throw thexception(std::format("pdftex exit code -- {}", retcode));
       }
@@ -2444,19 +2464,20 @@ if (ENC_NEW.NFSS==0) {
     case TT_EXPMAP_FMT_SVG:
       thconvert_eps();
       tmp_handle.switch_from_tmpdir();
-      thsvg(fnm, 0, ldata);
+      written = thsvg(fnm, 0, ldata);
       break;
       
 
     case TT_EXPMAP_FMT_XHTML:
       thconvert_eps();
       tmp_handle.switch_from_tmpdir();
-      thsvg(fnm, 1, ldata);
+      written = thsvg(fnm, 1, ldata);
       break;
 
   }
 
 
+  this->output_written = written;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -3399,6 +3420,7 @@ void thexpmap::export_uni(class thdb2dxm * maps, class thdb2dprj * /*prj*/) // T
 
   img_close(pimg);
     
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");

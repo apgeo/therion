@@ -1,5 +1,6 @@
 #include "thdiag.h"
 #include "thexception.h"
+#include "thresults.h"
 
 #ifdef CATCH2_V3
 #include <catch2/catch_test_macros.hpp>
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 TEST_CASE("thdiag_json_string")
 {
@@ -102,6 +104,112 @@ TEST_CASE("thdiag output file")
     REQUIRE(read_file().find("\"late\"") != std::string::npos);
 
     std::filesystem::remove(file_name);
+}
+
+TEST_CASE("thresults_json_number")
+{
+    REQUIRE(thresults_json_number(12.5) == "12.5");
+    REQUIRE(thresults_json_number(3.0) == "3");
+    REQUIRE(thresults_json_number(0.1) == "0.1");  // shortest text which reads back as the same number
+    REQUIRE(thresults_json_number(-0.0) == "0");
+    REQUIRE(thresults_json_number(thresults_unknown) == "null");
+    REQUIRE(thresults_json_number(std::numeric_limits<double>::infinity()) == "null");
+}
+
+TEST_CASE("thdiag results")
+{
+    thdiag diag;
+    auto & results = diag.results;
+    const auto has = [&](const std::string & text) { return diag.to_json(false).find(text) != std::string::npos; };
+
+    SECTION("nothing computed")
+    {
+        REQUIRE_FALSE(has("\"results\""));
+        REQUIRE(diag.to_json(false).ends_with("  \"diagnostics\": []\n}\n"));
+    }
+
+    SECTION("empty group")
+    {
+        results.loops.emplace();
+        REQUIRE(diag.to_json(false).ends_with("  \"diagnostics\": [],\n  \"results\": {\n    \"loops\": []\n  }\n}\n"));
+    }
+
+    SECTION("outputs")
+    {
+        results.outputs = {{"map", "pdf", "cave.pdf", true, true}, {"model", "loch", "", false}};
+        REQUIRE(has("\"outputs\": [\n"
+            "      {\"export\": \"map\", \"format\": \"pdf\", \"file\": \"cave.pdf\", \"status\": \"ok\", \"crc\": \"ok\"},\n"
+            "      {\"export\": \"model\", \"format\": \"loch\", \"status\": \"failed\"}\n"
+            "    ]"));
+    }
+
+    SECTION("loop")
+    {
+        auto & loop = results.loops.emplace().emplace_back();
+        loop.stations = {{{"1", "cave"}, false}, {{"2", "cave"}, false}, {{"1", "cave"}, true}};
+        loop.legs = 1;
+        loop.error = 0.5;
+        REQUIRE(has("{\"name\": \"1\", \"survey\": \"cave\", \"equate\": true}]"));
+        REQUIRE(has("\"relative_error\": null"));  // zero length
+        loop.length = 10.0;
+        REQUIRE(has("\"length\": 10, \"error\": 0.5, \"relative_error\": 0.05, \"error_xyz\": [0, 0, 0]"));
+    }
+
+    SECTION("choice of groups")
+    {
+        results.loops.emplace();
+        results.surveys.emplace();
+        results.tools.emplace();
+        REQUIRE(has("\"loops\""));
+        REQUIRE_FALSE(has("\"tools\""));  // only on request
+
+        results.select_groups("surveys,tools");
+        REQUIRE_FALSE(has("\"loops\""));
+        REQUIRE(has("\"surveys\""));
+        REQUIRE(has("\"tools\""));
+
+        results.select_groups("default");
+        REQUIRE(has("\"loops\""));
+        REQUIRE_FALSE(has("\"tools\""));
+
+        results.select_groups("default,tools");
+        REQUIRE(has("\"loops\""));
+        REQUIRE(has("\"tools\""));
+
+        results.select_groups("none");
+        REQUIRE_FALSE(has("\"results\""));
+
+        REQUIRE_THROWS(results.select_groups("loop"));
+        REQUIRE_THROWS(results.select_groups("loops,"));
+    }
+}
+
+TEST_CASE("thdiag tool log")
+{
+    static const std::string log_name = "test-tool.log";
+    {
+        std::ofstream log(log_name, std::ios::binary);
+        log << "! invented \"error\"\nline 2\n";
+    }
+    thdiag diag;
+    diag.add_tool_log("metapost", false, log_name.c_str());
+    REQUIRE_FALSE(diag.results.tools.has_value());  // no output file
+
+    diag.set_output_file("test-tool-diagnostics.json");
+    diag.add_tool_log("metapost", false, log_name.c_str());
+    REQUIRE_FALSE(diag.results.tools.has_value());  // not chosen
+
+    diag.results.select_groups("tools");
+    diag.results.current_output = 2;
+    diag.add_tool_log("metapost", false, log_name.c_str());
+    diag.results.current_output.reset();
+    diag.add_tool_log("cavern", true, "test-no-such-file.log", "1 : 1@cave");
+    REQUIRE(diag.to_json(true).find("\"tools\": [\n"
+        "      {\"tool\": \"metapost\", \"output\": 2, \"status\": \"failed\", \"log\": \"! invented \\\"error\\\"\\nline 2\\n\"},\n"
+        "      {\"tool\": \"cavern\", \"status\": \"ok\", \"transcription\": \"1 : 1@cave\"}\n"
+        "    ]") != std::string::npos);
+
+    std::filesystem::remove(log_name);
 }
 
 TEST_CASE("thexception structured part")

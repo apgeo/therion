@@ -131,6 +131,42 @@ void thexporter::dump_export(FILE * xf)
 }
 
    
+// Process one export and record its result.
+static void thexporter_process(thexport & xp, class thdatabase * dp)
+{
+  if (!get_thdiag().is_requested() || (xp.export_mode == TT_EXP_UNKNOWN)) {
+    xp.process_db(dp);
+    return;
+  }
+
+  auto & results = get_thdiag().results;
+  if (!results.outputs)
+    results.outputs.emplace();
+  const size_t index = results.outputs->size();
+  results.outputs->emplace_back().export_type = thmatch_string(xp.export_mode, thtt_exporter);
+  results.current_output = index;
+
+  // the format may be known only after the export
+  const auto record = [&]() {
+    auto & output = (*results.outputs)[index];
+    const char * format = xp.get_format_name();
+    output.format = format != NULL ? format : "";
+    output.file = xp.output_path;
+    output.written = xp.output_written;
+    results.current_output.reset();
+  };
+
+  try {
+    xp.process_db(dp);
+  }
+  catch (...) {
+    record();
+    throw;
+  }
+  record();
+}
+
+   
 void thexporter::export_db(class thdatabase * dp)
 { 
  
@@ -151,11 +187,11 @@ void thexporter::export_db(class thdatabase * dp)
       case TT_EXP_MAP:
       case TT_EXP_ATLAS:
         thexporter_quick_map_export = false;
-        (*ii)->process_db(dp);
+        thexporter_process(**ii, dp);
         break;
 
       default:
-        (*ii)->process_db(dp);
+        thexporter_process(**ii, dp);
         break;
     }
   }  
@@ -163,6 +199,7 @@ void thexporter::export_db(class thdatabase * dp)
   // check crc if approrpiate
   if (thcfg.crc_generate || thcfg.crc_verify) {
 	  bool ok(true), cok(true);
+	  size_t index = 0;
 	  if (thcfg.crc_generate)
 		  thprint("generating");
 	  else
@@ -171,6 +208,11 @@ void thexporter::export_db(class thdatabase * dp)
 	  for(ii = this->xlist.begin(); ii != this->xlist.end(); ii++) {
 		  cok = (*ii)->check_crc();
 		  ok = ok && cok;
+		  if (auto & outputs = get_thdiag().results.outputs; outputs && ((*ii)->export_mode != TT_EXP_UNKNOWN)) {
+			  if (!(*ii)->output_files.empty())
+				  (*outputs)[index].crc_ok = cok;
+			  index++;
+		  }
 		  for(auto fi = (*ii)->output_files.begin(); fi != (*ii)->output_files.end(); fi++) {
 			  thprint(std::format("{} ... {}\n", fi->fnm, fi->res));
 		  }

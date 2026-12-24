@@ -1,6 +1,6 @@
 {
   "format": "therion-diagnostics",
-  "format_version": 1,
+  "format_version": 2,
   "therion": "VERSION",
   "status": "error",
   "diagnostics": [

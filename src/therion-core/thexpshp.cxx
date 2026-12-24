@@ -72,8 +72,10 @@ bool thexpshpf::open()
   this->m_fpath = thdb.strstore(fp.c_str());
 
   this->m_hndl = SHPCreate(this->m_fpath, this->m_type);
-  if (this->m_hndl == NULL)
+  if (this->m_hndl == NULL) {
+    this->m_xshp->m_failed = true;
     return false;
+  }
 
   this->m_is_open = true;
   return true;
@@ -93,7 +95,8 @@ void thexpshpf::close()
       if (this->m_xshp->m_expmodel != NULL)
         enc = this->m_xshp->m_expmodel->encoding;
     }
-    this->m_attributes.export_dbf(dbfname.c_str(), enc);
+    if (!this->m_attributes.export_dbf(dbfname.c_str(), enc))
+      this->m_xshp->m_failed = true;
     if ((thcfg.outcs != TTCS_LOCAL)) {
       FILE * prjf;
       std::string prjname(this->m_fpath);
@@ -597,6 +600,7 @@ void thexpmap::export_shp(class thdb2dxm * maps, class thdb2dprj * prj)
 
   xs.close();
     
+  this->output_written = !xs.m_failed;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -719,6 +723,7 @@ void thexpmodel::export_shp_file(class thdatabase * dbp)
 
   xs.close();
     
+  this->output_written = !xs.m_failed;
 #ifdef THDEBUG
 #else
   thprint("done\n");

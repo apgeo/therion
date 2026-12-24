@@ -95,6 +95,12 @@ void thexpdb::dump_body(FILE * xf)
 }
 
 
+const char * thexpdb::get_format_name() const
+{
+  return thmatch_string(this->format, thtt_expdb_fmt);
+}
+
+
 void thexpdb::process_db(class thdatabase * dbp) 
 {
   this->db = dbp;
@@ -442,6 +448,7 @@ void thexpdb::export_sql_file(class thdatabase * dbp)
   //fprintf(sqlf,"commit transaction;\n");
   fclose(sqlf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -514,6 +521,7 @@ void thexpdb::export_csv_file(class thdatabase * dbp) {
 
   fclose(out);
 
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");

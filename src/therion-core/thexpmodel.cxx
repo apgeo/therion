@@ -166,6 +166,12 @@ void thexpmodel::dump_body(FILE * xf)
 }
 
 
+const char * thexpmodel::get_format_name() const
+{
+  return thmatch_string(this->format, thtt_expmodel_fmt);
+}
+
+
 void thexpmodel::process_db(class thdatabase * dbp) 
 {
  this->db = dbp;
@@ -374,6 +380,7 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
   
   img_close(pimg);
 
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -497,6 +504,7 @@ station_name[8] = 0
   fprintf(pltf,"X\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n\x1A",toft(ymin),toft(ymax),toft(xmin),toft(xmax),toft(zmin),toft(zmax));
   fclose(pltf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -915,6 +923,7 @@ void thexpmodel::export_vrml_file(class thdatabase * dbp) {
   fprintf(pltf,"\n");
   fclose(pltf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -1119,6 +1128,7 @@ void thexpmodel::export_3dmf_file(class thdatabase * dbp) {
   fprintf(pltf,"\n");
   fclose(pltf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -1462,6 +1472,7 @@ void thexpmodel::export_dxf_file(class thdatabase * dbp) {
   fprintf(pltf,"0\nENDSEC\n0\nEOF\n");
   fclose(pltf);
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -1949,6 +1960,7 @@ void thexpmodel::export_lox_file(class thdatabase * dbp) {
   this->register_output(fnm);
 
   
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint(" done\n");
@@ -2079,6 +2091,7 @@ void thexpmodel::export_kml_file(class thdatabase * dbp)
   fprintf(out, "</Folder>\n</kml>\n");
   fclose(out);
 
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");

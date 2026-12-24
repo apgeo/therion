@@ -322,6 +322,12 @@ class thdb1d {
    */
    
   void process_survey_stat();
+
+  /**
+   * Record loops and survey statistics for the diagnostics file.
+   */
+
+  void record_results();
   
   void postprocess_objects();
 

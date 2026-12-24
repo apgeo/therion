@@ -996,8 +996,11 @@ void thconfig::log_outcs(double decsyear, double deceyear) {
   double x, y, z, dec;
   bool firstdec = true;
   if (this->get_outcs_center(x, y, z)) {
+    thresults_coordinates results;
+    results.output = thcs_get_name(this->outcs);
+    results.meridian_convergence = this->get_outcs_convergence();
     thlog(std::format("output coordinate system: {}\n", thcs_get_name(this->outcs)));
-    thlog(std::format("meridian convergence (deg): {:.4}\n", this->get_outcs_convergence()));
+    thlog(std::format("meridian convergence (deg): {:.4}\n", results.meridian_convergence));
     if (!thisnan(decsyear)) {
       long min = long(decsyear), max = long(deceyear + 1.0), yyy;
       for(yyy = min; yyy <= max; yyy++) {
@@ -1007,9 +1010,12 @@ void thconfig::log_outcs(double decsyear, double deceyear) {
         }
         if (this->get_outcs_mag_decl(double(yyy), dec)) {
           thlog(std::format("  {:4}.1.1  {:.4}\n", yyy, dec));
+          results.declinations.push_back({yyy, dec});
         }
       }
     }
+    if (get_thdiag().is_requested())
+      get_thdiag().results.coordinates = std::move(results);
   }
 }
 

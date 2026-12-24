@@ -1,0 +1,10 @@
+encoding utf-8
+
+source results.th
+
+cs EPSG:32633
+
+export model -output results.lox
+export map -projection plan -format dxf -output results.dxf
+export map -projection extended -format dxf -output extended.dxf
+export survey-list -output surveys.html

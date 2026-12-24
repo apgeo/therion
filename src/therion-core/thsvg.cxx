@@ -445,7 +445,7 @@ void print_surface_bitmaps (std::ofstream &F) {
 
 
 
-void thsvg(const char * fname, int fmt, const legenddata& ldata) {
+bool thsvg(const char * fname, int fmt, const legenddata& ldata) {
   if (fmt == 0)
     thprint("making svg map ... ");
   else
@@ -827,6 +827,7 @@ void thsvg(const char * fname, int fmt, const legenddata& ldata) {
 
   F.close();
   thprint("done\n");
+  return !F.fail();
 }
 
 

@@ -1,0 +1,40 @@
+{
+  "format": "therion-diagnostics",
+  "format_version": 2,
+  "therion": "VERSION",
+  "status": "warning",
+  "diagnostics": [
+    {"severity": "warning", "message": "year 2005 magnetic declination used for undated surveys"}
+  ],
+  "results": {
+    "outputs": [
+      {"export": "model", "format": "loch", "file": "results.lox", "status": "ok"},
+      {"export": "map", "format": "dxf", "file": "results.dxf", "status": "ok"},
+      {"export": "map", "format": "dxf", "file": "extended.dxf", "status": "ok"},
+      {"export": "survey-list", "format": "html", "file": "surveys.html", "status": "ok"}
+    ],
+    "coordinates": {"output": "EPSG:32633", "meridian_convergence": -0.001, "declinations": [{"year": 2004, "value": 2.314}, {"year": 2005, "value": 2.407}]},
+    "undated_surveys": ["lower.results"],
+    "loop_closure": {"method": "therion", "average_relative_error": 0.015},
+    "loops": [
+      {"stations": [{"name": "1", "survey": "upper.results"}, {"name": "5", "survey": "upper.results"}, {"name": "4", "survey": "upper.results", "equate": true}, {"name": "3", "survey": "upper.results"}, {"name": "2", "survey": "upper.results"}, {"name": "1", "survey": "upper.results"}], "legs": 4, "length": 71.181, "error": 1.119, "relative_error": 0.015, "error_xyz": [0.484, -0.420, -0.917]}
+    ],
+    "surveys": [
+      {"name": "", "length": 83.527, "length_duplicate": 4.137, "length_splay": 2.714, "length_surface": 6.127, "length_approximate": 0, "length_explored": 0, "stations": 10, "shots": 8, "entrances": 1, "top": {"name": "1", "survey": "upper.results", "z": 812.345}, "bottom": {"name": "2", "survey": "lower.results", "z": 804.372}},
+      {"name": "results", "length": 83.527, "length_duplicate": 4.137, "length_splay": 2.714, "length_surface": 6.127, "length_approximate": 0, "length_explored": 0, "stations": 10, "shots": 8, "entrances": 1, "top": {"name": "1", "survey": "upper.results", "z": 812.345}, "bottom": {"name": "2", "survey": "lower.results", "z": 804.372}},
+      {"name": "upper.results", "length": 71.181, "length_duplicate": 4.137, "length_splay": 2.714, "length_surface": 0, "length_approximate": 0, "length_explored": 0, "stations": 7, "shots": 6, "entrances": 1, "top": {"name": "1", "survey": "upper.results", "z": 812.345}, "bottom": {"name": "4", "survey": "upper.results", "z": 809.210}},
+      {"name": "lower.results", "length": 12.346, "length_duplicate": 0, "length_splay": 0, "length_surface": 6.127, "length_approximate": 0, "length_explored": 0, "stations": 3, "shots": 2, "entrances": 0, "top": {"name": "1", "survey": "lower.results", "z": 810.884}, "bottom": {"name": "2", "survey": "lower.results", "z": 804.372}}
+    ],
+    "projections": [
+      {"projection": "plan", "average_distortion": 3.242},
+      {"projection": "extended", "average_distortion": 0}
+    ],
+    "scraps": [
+      {"projection": "plan", "name": "s1", "survey": "upper.results", "average_distortion": 3.242, "maximal_distortion": 5.880}
+    ],
+    "selection": [
+      {"output": 1, "projection": "plan", "maps": [{"name": "m1", "survey": "upper.results", "title": "Upper map", "z": 810.971}], "scraps": [{"name": "s1", "survey": "upper.results", "title": "Upper scrap", "z": 810.971}]},
+      {"output": 2, "projection": "extended", "maps": [], "scraps": []}
+    ]
+  }
+}

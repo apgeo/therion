@@ -409,7 +409,8 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
 #endif
   retcode = system(svxcom.c_str());
 
-  this->transcript_log_file(dbp, thtmp.get_file_name("data.log"));
+  const auto transcription = this->transcript_log_file(dbp, thtmp.get_file_name("data.log"));
+  get_thdiag().add_tool_log("cavern", retcode == EXIT_SUCCESS, thtmp.get_file_name("data.log"), transcription);
 
   if (retcode != EXIT_SUCCESS)
     throw thexception(std::format("cavern exit code -- {}", retcode));
@@ -565,7 +566,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
 
 enum {THSVXLOGNUM_NONE, THSVXLOGNUM_LINE, THSVXLOGNUM_STATION};
 
-void thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
+std::string thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
 {
   std::string tsbuff;
   thdb1ds * stp;
@@ -696,6 +697,7 @@ void thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
   clf.close();
   thlog(std::format("######################### transcription ########################\n{}",tsbuff.c_str()));
   thlog("#################### end of cavern log file ####################\n");
+  return tsbuff;
 }
 
 void thsvxctrl::load_err_file(class thdatabase * dbp, const char * lfnm) {

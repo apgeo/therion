@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <system_error>
 
@@ -50,6 +51,27 @@ void thdiag::set_output_file(std::string_view file_name)
   this->output_file = path.string();
   if (std::filesystem::is_regular_file(path, ec))
     std::filesystem::remove(path, ec);
+}
+
+bool thdiag::is_requested() const
+{
+  return !this->output_file.empty();
+}
+
+void thdiag::add_tool_log(std::string_view tool, bool ok, const char * log_file, std::string_view transcription)
+{
+  if (!this->is_requested() || !this->results.is_selected("tools"))
+    return;
+  thresults_tool record;
+  record.tool = tool;
+  record.ok = ok;
+  record.output = this->results.current_output;
+  record.transcription = transcription;
+  if (std::ifstream in(log_file, std::ios::binary); in)
+    record.log = std::string(std::istreambuf_iterator<char>(in), {});
+  if (!this->results.tools)
+    this->results.tools.emplace();
+  this->results.tools->push_back(std::move(record));
 }
 
 namespace {
@@ -144,7 +166,7 @@ std::string thdiag::to_json(bool failed) const
 
   std::string out = "{\n";
   out += "  \"format\": \"therion-diagnostics\",\n";
-  out += "  \"format_version\": 1,\n";
+  out += "  \"format_version\": 2,\n";
   out += std::format("  \"therion\": {},\n", thdiag_json_string(THVERSION));
   out += std::format("  \"status\": \"{}\",\n", status);
   out += "  \"diagnostics\": [";
@@ -169,8 +191,11 @@ std::string thdiag::to_json(bool failed) const
     }
     out += "}";
   }
-  out += first ? "]\n" : "\n  ]\n";
-  out += "}\n";
+  out += first ? "]" : "\n  ]";
+  const std::string res = this->results.to_json();
+  if (!res.empty())
+    out += std::format(",\n  \"results\": {}", res);
+  out += "\n}\n";
   return out;
 }
 

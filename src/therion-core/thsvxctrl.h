@@ -75,7 +75,7 @@ class thsvxctrl {
 
   void write_double(double dd);
   
-  void transcript_log_file(class thdatabase * dbp, const char * lfnm);
+  std::string transcript_log_file(class thdatabase * dbp, const char * lfnm);
 
   void load_err_file(class thdatabase * dbp, const char * lfnm);
 

@@ -162,7 +162,14 @@ const char * thexport::get_output(const char * defname)
     std::error_code ec;
     std::filesystem::create_directories(folder, ec);
   }
+  this->output_path = outptfname;
   return outptfname.c_str();
+}
+
+
+const char * thexport::get_format_name() const
+{
+  return "";
 }
 
 // Generates a lookup table for the checksums of all 8-bit values.

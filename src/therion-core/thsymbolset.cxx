@@ -1780,6 +1780,7 @@ void export_all_symbols()
     thsymbolset_log_log_file("data.log",
     "####################### metapost log file ########################\n",
     "#################### end of metapost log file ####################\n",true);
+    get_thdiag().add_tool_log("metapost", retcode == EXIT_SUCCESS, "data.log");
     if (retcode != EXIT_SUCCESS) {
       throw thexception(std::format("metapost exit code -- {}", retcode));
     }

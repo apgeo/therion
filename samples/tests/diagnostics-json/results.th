@@ -1,0 +1,43 @@
+encoding utf-8
+
+survey results -title "Results"
+
+  survey upper -title "Upper level"
+    centreline
+      date 2004.07.10
+      units length metres
+      data normal from to length compass clino
+      1 2 20.1237 10.31 -5.27
+      2 3 15.3371 100.63 2.19
+      3 4 20.2719 189.17 -7.43
+      5 1 15.4486 279.71 11.07
+      flags duplicate
+      2 6 4.1379 47.53 1.37
+      flags not duplicate splay
+      3 - 2.7143 85.29 3.61
+    endcentreline
+    input results.th2
+    map m1 -title "Upper map"
+      s1
+    endmap
+  endsurvey
+
+  survey lower
+    centreline
+      units length metres
+      data normal from to length compass clino
+      1 2 12.3461 200.47 -31.83
+      flags surface
+      2 3 6.1273 210.59 4.71
+    endcentreline
+  endsurvey
+
+  centreline
+    cs EPSG:32633
+    fix 1@upper 500123.457 5400234.568 812.3457
+    station 1@upper "entrance" entrance
+    equate 4@upper 5@upper
+    equate 6@upper 1@lower
+  endcentreline
+
+endsurvey

@@ -88,6 +88,8 @@ class thexport {
   int encoding{};  ///< Output encoding.
   
   std::list<thexport_output_crc> output_files; ///< List of output files.
+  std::string output_path;  ///< Path of the output file, set by get_output().
+  bool output_written = false;  ///< Whether the output file has been written.
 
   public:
   
@@ -155,6 +157,12 @@ class thexport {
    */
 
   virtual const char * get_output(const char * defname);
+
+  /**
+   * Return output format, as in the -fmt option.
+   */
+
+  virtual const char * get_format_name() const;
 
   /**
    * Register output file.

@@ -380,6 +380,18 @@ class thdb2d {
   
   void log_selection(thdb2dxm * selection, thdb2dprj * prj);
 
+  /**
+   * Record scrap distortions of a processed projection for the diagnostics file.
+   */
+
+  void record_distortions(thdb2dprj * prj);
+
+  /**
+   * Record maps and scraps selected for export for the diagnostics file.
+   */
+
+  void record_selection(thdb2dxm * selection, thdb2dprj * prj, int lang);
+
   thdb2dprj * get_projection(int id);
   
 };

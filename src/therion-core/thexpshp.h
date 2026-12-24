@@ -93,6 +93,7 @@ struct thexpshp {
   thexpshpf m_fstations3D, m_fshots3D, m_fwalls3D;
   class thexpmap * m_expmap = nullptr;
   class thexpmodel * m_expmodel = nullptr;
+  bool m_failed = false;  ///< Some of the files could not be written.
 
   thexpshp();
   bool open(const char * dirname);

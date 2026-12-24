@@ -82,6 +82,7 @@ class proj_cache {
     PJ* get(int,int,std::vector<double>);
     bool add(int,int,std::vector<double>, PJ*);
     std::string log();
+    std::vector<thresults_transformation> get_results() const;
     ~proj_cache();
 };
 
@@ -127,6 +128,25 @@ std::string proj_cache::log() {
     }
     s << "########## end of CRS transformations chosen by PROJ ###########\n";
     return s.str();
+}
+
+std::vector<thresults_transformation> proj_cache::get_results() const {
+    std::vector<thresults_transformation> res;
+    for (const auto & [key, P] : transf_cache) {
+      const auto & [from, to, bbox] = key;
+      const PJ_PROJ_INFO pinfo = proj_pj_info(P);
+      auto & t = res.emplace_back();
+      t.from = thcs_get_name(from);
+      t.to = thcs_get_name(to);
+      if (pinfo.description != nullptr)
+        t.description = pinfo.description;
+      if (pinfo.definition != nullptr)
+        t.definition = pinfo.definition;
+      if (pinfo.accuracy >= 0.0)  // -1 if unknown
+        t.accuracy = pinfo.accuracy;
+      t.area_of_use = bbox;
+    }
+    return res;
 }
 
 proj_cache::~proj_cache() {
@@ -483,6 +503,19 @@ void thcs_log_transf_used() {
     thlog("############ end of custom transformations used ################\n");
   }
   thlog(cache.log());
+
+  if (get_thdiag().is_requested()) {
+    auto & results = get_thdiag().results.proj.emplace();
+    results.version = thcs_get_proj_version();
+    results.transformations = cache.get_results();
+    for (const auto & [key, definition] : precise_transf) {
+      auto & t = results.transformations.emplace_back();
+      t.from = thcs_get_name(key.first);
+      t.to = thcs_get_name(key.second);
+      t.custom = true;
+      t.definition = definition;
+    }
+  }
 }
 
 std::string thcs_get_label(int i) {

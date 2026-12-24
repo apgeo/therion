@@ -701,6 +701,8 @@ void thdb1d::scan_data()
       thprint(us);
       thprint("\n");
     }
+    if (get_thdiag().is_requested())
+      get_thdiag().results.undated_surveys.emplace(undated_surveys_set.begin(), undated_surveys_set.end());
   }
 
   if (thcfg.m_decl_out_of_geomag_range)
@@ -720,11 +722,15 @@ void thdb1d::process_data()
 	  thsvxctrl survex;
 		try {
 		  survex.process_survey_data(this->db);
+		  if (auto & loop_closure = get_thdiag().results.loop_closure)
+		    loop_closure->method = "survex";
 	  } catch (const std::exception& e) {
 			thwarning(e.what());
 		}
 	}
   this->process_survey_stat();
+  if (get_thdiag().is_requested())
+    this->record_results();
   this->postprocess_objects();
   this->process_xelev();
 }
@@ -2587,11 +2593,84 @@ void thdb1d::close_loops()
   thtext_inline = false;
 #endif
 
+  if (get_thdiag().is_requested())
+    get_thdiag().results.loop_closure = {"therion", avg_error_sum > 0.0 ? avg_error / avg_error_sum / 100.0 : thresults_unknown};
   if (avg_error_sum > 0.0) {
     thprint(std::format("average loop error: {:.2f}%\n", (avg_error / avg_error_sum)));
   }
   
 }
+
+
+static thresults_object thdb1d_result_station(const thdb1ds & st)
+{
+  return {st.name, st.survey->get_full_name()};
+}
+
+
+static std::optional<thresults_altitude> thdb1d_result_altitude(const thdb1ds * st)
+{
+  if (st == NULL)
+    return {};
+  return thresults_altitude{thdb1d_result_station(*st), st->z};
+}
+
+
+void thdb1d::record_results()
+{
+  auto & results = get_thdiag().results;
+
+  // loops, with the same stations as in print_loops()
+  auto & loops = results.loops.emplace();
+  for (const auto & li : this->loop_list) {
+    auto & loop = loops.emplace_back();
+    loop.legs = li.nlegs;
+    loop.length = li.src_length;
+    loop.error = li.err_length;
+    loop.error_x = li.err_dx;
+    loop.error_y = li.err_dy;
+    loop.error_z = li.err_dz;
+    const auto add_station = [&](unsigned long id, bool equate) {
+      loop.stations.push_back({thdb1d_result_station(this->station_vec[id - 1]), equate});
+    };
+    unsigned long first_id = 0, prev_id = 0;
+    for (const auto * ll = li.first_leg; ll != NULL; ll = ll->next_leg) {
+      const unsigned long from_id = ll->reverse ? ll->leg->to.id : ll->leg->from.id;
+      const unsigned long to_id = ll->reverse ? ll->leg->from.id : ll->leg->to.id;
+      if (prev_id != from_id)
+        add_station(from_id, prev_id != 0);
+      if (first_id == 0)
+        first_id = from_id;
+      add_station(to_id, false);
+      prev_id = to_id;
+    }
+    if (!li.open && (prev_id != first_id))
+      add_station(first_id, true);
+  }
+
+  // surveys
+  auto & surveys = results.surveys.emplace();
+  for (const auto & obj : this->db->object_list) {
+    if (obj->get_class_id() != TT_SURVEY_CMD)
+      continue;
+    auto * srv = dynamic_cast<thsurvey*>(obj.get());
+    const auto & stat = srv->stat;
+    auto & survey = surveys.emplace_back();
+    survey.name = srv->get_full_name();
+    survey.length = stat.length;
+    survey.length_duplicate = stat.length_duplicate;
+    survey.length_splay = stat.length_splay;
+    survey.length_surface = stat.length_surface;
+    survey.length_approximate = stat.length_approx;
+    survey.length_explored = stat.length_explored;
+    survey.stations = stat.num_stations;
+    survey.shots = stat.num_shots;
+    survey.entrances = stat.num_entrances;
+    survey.top = thdb1d_result_altitude(stat.station_top);
+    survey.bottom = thdb1d_result_altitude(stat.station_bottom);
+  }
+}
+
 
 struct thdb1d_lpr {
   thdb1d_loop * li;

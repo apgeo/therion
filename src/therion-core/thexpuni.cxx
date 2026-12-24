@@ -588,6 +588,7 @@ void thexpmap::export_kml(class thdb2dxm * maps, class thdb2dprj * prj)
   fprintf(out,"</kml>\n");
   fclose(out);
 
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -690,6 +691,7 @@ void thexpmap::export_bbox(class thdb2dxm * maps, class thdb2dprj * prj)
   }
   fclose(out);
     
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");
@@ -796,6 +798,7 @@ void thexpmap::export_dxf(class thdb2dxm * maps, class thdb2dprj * /*prj*/) // T
   fprintf(out,"%s", DXFpost);
   fclose(out);
     
+  this->output_written = true;
 #ifdef THDEBUG
 #else
   thprint("done\n");

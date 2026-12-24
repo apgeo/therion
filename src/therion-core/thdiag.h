@@ -1,16 +1,18 @@
 /**
  * @file thdiag.h
- * Machine-readable record of the warnings and errors of a run.
+ * Machine-readable record of the warnings, errors and results of a run.
  *
  * Every warning and error reported by therion is also kept here together with
  * its structured part (source file, line and the objects it refers to). If
  * an output file is set (command line option --diagnostics), the records are
- * written to it as a JSON document when therion exits.
+ * written to it as a JSON document when therion exits, together with the
+ * values the run computed (see thresults.h).
  */
 
 #pragma once
 
 #include "thobjectsrc.h"
+#include "thresults.h"
 
 #include <string>
 #include <string_view>
@@ -77,6 +79,8 @@ class thdiag {
 
   public:
 
+  thresults results;  ///< Values computed by the run; filled only if is_requested().
+
   /**
    * Record a message. If the file has already been written (a message
    * reported while therion exits), it is written again.
@@ -96,6 +100,21 @@ class thdiag {
    * missing after the run, therion ended abnormally.
    */
   void set_output_file(std::string_view file_name);
+
+  /**
+   * Whether an output file is set.
+   */
+  bool is_requested() const;
+
+  /**
+   * Keep the log file of an external program, if it is to be written.
+   *
+   * @param tool Program name.
+   * @param ok Whether the program ended without an error.
+   * @param log_file Its log file.
+   * @param transcription Explanation of the log by therion.
+   */
+  void add_tool_log(std::string_view tool, bool ok, const char * log_file, std::string_view transcription = {});
 
   /**
    * Return the JSON document.

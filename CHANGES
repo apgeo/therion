@@ -3,6 +3,11 @@ Therion 6.4.3 (in progress):
 therion:
  * new `--diagnostics <file>' command line option writing warnings and errors
    as a JSON document, with input file, line and referred stations as fields
+ * the `--diagnostics' file contains also results of the run: output files,
+   coordinate system, declinations, loop errors, survey statistics, scrap
+   distortions, selected maps and scraps, coordinate transformations and, on
+   request, log files of MetaPost, TeX and cavern; new
+   `--diagnostics-results <groups>' option chooses which of them are written
 
 --------------------------------------------------------------------------------
 

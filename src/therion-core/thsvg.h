@@ -23,7 +23,10 @@
 
 #include "thlegenddata.h"
 
-void thsvg(const char * fname, int, const legenddata& ldata);
+/**
+ * Return whether the file has been written.
+ */
+bool thsvg(const char * fname, int, const legenddata& ldata);
 
 std::string escape_html(std::string);
 std::string sanitize_xml_id(const std::string&
