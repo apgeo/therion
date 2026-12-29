@@ -210,10 +210,6 @@ int main(int argc, char * argv[]) {
     thtext_inline = false;
 #endif 
 
-    // the rest can be checked only with complete data
-    if (thcheck_failed())
-      thcheck_finish("references, survey network, exports");
-
     // After reading printing
     if (thcmdln.get_print_state() == THPS_LIB_SRC) {
       std::fstream output("thlibrarydata.cxx", std::ios::out | std::ios::trunc);
@@ -234,6 +230,9 @@ int main(int argc, char * argv[]) {
     // process 2D references
     thdb.db2d.process_references();
 
+    // the rest can be checked only with complete data
+    if (thcheck_failed())
+      thcheck_finish("survey network, exports");
 
     // selecting objects for output
 #ifdef THDEBUG

@@ -148,8 +148,11 @@ void thexporter::export_db(class thdatabase * dp)
 
   // in check mode nothing is exported
   if (thcheck_mode) {
-    for (auto & xp : this->xlist)
+    for (auto & xp : this->xlist) try {
       xp->check_db(dp);
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
+    }
     return;
   }
 

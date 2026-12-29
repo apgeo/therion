@@ -35,6 +35,9 @@
 #include <map>
 #include <vector>
 #include <list>
+#include <set>
+#include <string>
+#include <utility>
 
 class thdataleg;
 
@@ -322,6 +325,12 @@ class thdb1d {
    */
    
   void process_survey_stat();
+
+  /**
+   * Process the scanned survey data: network, statistics, elevations.
+   */
+
+  void process_network();
   
   void postprocess_objects();
 
@@ -330,6 +339,8 @@ class thdb1d {
   thdb1d_station_vec_type station_vec;  ///< Stations data.
 
   thdb1d_station_map_type station_map;  ///< Stations map.
+
+  std::set<std::pair<std::string, unsigned long>> check_conflicts;  ///< Check mode: reported stations with a name of another object.
   
   thdb1d_leg_vec_type leg_vec;  ///< Survey shots.
   

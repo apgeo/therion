@@ -65,6 +65,7 @@
 #include "thproj.h"
 #include "thsurface.h"
 #include "therion.h"
+#include "thcheck.h"
 #include <stdlib.h>
 #include "lxMath.h"
 #include "thsvg.h"
@@ -345,6 +346,10 @@ void thexpmap::check_db(class thdatabase * dbp)
     return;
 
   this->set_default_format();
+
+  // an error in the projection was reported for the previous export
+  if (thcheck_failed() && this->projptr->processed)
+    return;
 
   switch (this->format) {
     case TT_EXPMAP_FMT_XVI:

@@ -51,6 +51,7 @@
 #include "thcsdata.h"
 #include "thgeomagdata.h"
 #include "therion.h"
+#include "thcheck.h"
 #include "thlog.h"
 #include "thparse.h"
 #include "QuickHull.hpp"
@@ -188,8 +189,12 @@ void thdb1d::scan_data()
   default_dpdeclin = 0.0;
   default_dpdeclinused = false;
   if (!thisnan(this->min_year)) {
-    thcfg.get_outcs_mag_decl(this->min_year, default_dpdeclin, min_year_src);
-    default_dpdeclinused = true;
+    try {
+      thcfg.get_outcs_mag_decl(this->min_year, default_dpdeclin, min_year_src);
+      default_dpdeclinused = true;
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
+    }
   }
 
   std::set<std::string> undated_surveys_set;
@@ -203,11 +208,16 @@ void thdb1d::scan_data()
 
       dpdeclin = 0.0;
       dpdeclindef = false;
-      if (dp->date.is_defined() && (thcfg.get_outcs_mag_decl(dp->date.get_average_year(), dpdeclin, dp->source)))
-        dpdeclindef = true;
+      try {
+        if (dp->date.is_defined() && (thcfg.get_outcs_mag_decl(dp->date.get_average_year(), dpdeclin, dp->source)))
+          dpdeclindef = true;
+      } catch (const std::exception&) {
+        thcheck_error(std::current_exception());
+      }
         
       // scan data shots
       lei = dp->leg_list.begin();
+      while (lei != dp->leg_list.end())
       try {
         while(lei != dp->leg_list.end()) {
           if (lei->is_valid) {
@@ -483,13 +493,15 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(lei->srcf, e);
+        thcheck_error(lei->srcf, e);
+        lei++;
       }
           
       // scan data fixes
       fii = dp->fix_list.begin();
       thdb1ds * tmps;
       unsigned olevel, nlevel;
+      while (fii != dp->fix_list.end())
       try {
         while(fii != dp->fix_list.end()) {
           fii->station.id = this->insert_station(fii->station, fii->psurvey, dp, 2);
@@ -516,7 +528,8 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(fii->srcf, e);
+        thcheck_error(fii->srcf, e);
+        fii++;
       }
     }
   
@@ -530,17 +543,20 @@ void thdb1d::scan_data()
       dp = dynamic_cast<thdata*>(obi->get());
       // scan data equates
       eqi = dp->equate_list.begin();
+      while (eqi != dp->equate_list.end())
       try {
         while(eqi != dp->equate_list.end()) {
           prevlsid = this->lsid;
           eqi->station.id = this->insert_station(eqi->station, eqi->psurvey, dp, 1);
-          if ((prevlsid < eqi->station.id) && (eqi->station.survey != NULL) && (eqi->srcf.line > 0))
+          if ((prevlsid < eqi->station.id) && (eqi->station.survey != NULL) && (eqi->srcf.line > 0) &&
+              !(thcheck_mode && thcheck_has_lost_names(this->db->get_survey_noexc(eqi->station.survey, eqi->psurvey), THCHECK_STATION)))
             thwarning({eqi->srcf, {thdiag_station(eqi->station, eqi->psurvey)}}, std::format("equate used to define new station ({}@{})", eqi->station.name, eqi->station.survey));
           eqi++;
         }
       }
       catch (const std::exception& e) {
-        throw thexception(eqi->srcf, e);
+        thcheck_error(eqi->srcf, e);
+        eqi++;
       }
 		}
     obi++;
@@ -553,7 +569,7 @@ void thdb1d::scan_data()
 
     if ((*obi)->get_class_id() == TT_SURVEY_CMD) {
       thsurvey * srv = dynamic_cast<thsurvey*>(obi->get());
-      if (!srv->entrance.is_empty()) {
+      if (!srv->entrance.is_empty()) try {
         srv->entrance.id = this->get_station_id(srv->entrance, srv);
         if (srv->entrance.id == 0) {
           if (srv->entrance.survey == NULL)
@@ -567,6 +583,8 @@ void thdb1d::scan_data()
           this->station_vec[srv->entrance.id-1].comment = srv->title;
         else
           this->station_vec[srv->entrance.id-1].comment = srv->name;
+      } catch (const std::exception&) {
+        thcheck_error(std::current_exception());
       }
     }
 
@@ -577,6 +595,7 @@ void thdb1d::scan_data()
 
       // scan data stations
       ssi = dp->ss_list.begin();
+      while (ssi != dp->ss_list.end())
       try {
         while(ssi != dp->ss_list.end()) {
           ssi->station.id = this->get_station_id(ssi->station, ssi->psurvey);
@@ -603,11 +622,13 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(ssi->srcf, e);
+        thcheck_error(ssi->srcf, e);
+        ssi++;
       }
 
       // scan data marks
       mii = dp->mark_list.begin();
+      while (mii != dp->mark_list.end())
       try {
         while(mii != dp->mark_list.end()) {
           mii->station.id = this->get_station_id(mii->station, mii->psurvey);
@@ -628,11 +649,13 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(mii->srcf, e);
+        thcheck_error(mii->srcf, e);
+        mii++;
       }
         
       // scan extends
       xi = dp->extend_list.begin();
+      while (xi != dp->extend_list.end())
       try {
         while(xi != dp->extend_list.end()) {
           if (!xi->before.is_empty()) {
@@ -664,11 +687,13 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(xi->srcf, e);
+        thcheck_error(xi->srcf, e);
+        xi++;
       }
 
       // scan dimensions
       di = dp->dims_list.begin();
+      while (di != dp->dims_list.end())
       try {
         while(di != dp->dims_list.end()) {
           di->station.id = this->get_station_id(di->station, di->psurvey);
@@ -682,7 +707,8 @@ void thdb1d::scan_data()
         }
       }
       catch (const std::exception& e) {
-        throw thexception(di->srcf, e);
+        thcheck_error(di->srcf, e);
+        di++;
       }
         
       dp->complete_dimensions();
@@ -713,8 +739,30 @@ void thdb1d::scan_data()
 
 void thdb1d::process_data()
 {
-  this->scan_data();
+  try {
+    this->scan_data();
+  } catch (const std::exception&) {
+    // not all stations are known
+    if (thcheck_mode)
+      thcheck_names_lost_everywhere(THCHECK_STATION);
+    thcheck_error(std::current_exception());
+  }
+  // check mode: the network can be computed only from complete data
+  if (thcheck_failed())
+    return;
+  try {
+    this->process_network();
+  } catch (const std::exception&) {
+    thcheck_error(std::current_exception());
+  }
+}
+
+
+void thdb1d::process_network()
+{
   this->find_loops();
+  if (thcheck_failed())
+    return;
   this->close_loops();
 	if (thini.loopc == THINIT_LOOPC_SURVEX) {
 	  thsvxctrl survex;
@@ -732,10 +780,16 @@ void thdb1d::process_data()
 
 unsigned long thdb1d::get_station_id(thobjectname on, thsurvey * ps)
 {
+  if (thcheck_mode && on.is_empty()) {
+    // the name was not valid
+    thcheck_follow_on();
+    throw thexception("missing station name");
+  }
   unsigned long csurvey_id = this->db->get_survey_id(on.survey, ps);
 
   thdb1d_station_map_type::iterator sti;
   sti = this->station_map.find(thobjectid(on.name, csurvey_id)); 
+  thcheck_lookup(sti != this->station_map.end(), on.survey, ps, THCHECK_STATION);
   if (sti == this->station_map.end())
     return 0;
   else
@@ -756,6 +810,11 @@ void thdb1ds::set_parent_data(class thdata * pd, unsigned pd_priority) {
 unsigned long thdb1d::insert_station(class thobjectname on, class thsurvey * ps, class thdata * pd, unsigned pd_priority)
 {
   bool is_temp = false;
+  if (thcheck_mode && on.is_empty()) {
+    // the name was not valid
+    thcheck_follow_on();
+    throw thexception("missing station name");
+  }
   if ((strcmp(on.name,"-") == 0) || (strcmp(on.name,".") == 0)) {
     is_temp = true;
   }
@@ -773,6 +832,10 @@ unsigned long thdb1d::insert_station(class thobjectname on, class thsurvey * ps,
       return sti->second;
     }
     if (!(this->db->insert_datastation(on, ps))) {
+      // reported once for each station
+      if (thcheck_mode && !this->check_conflicts.emplace(on.name, csurvey_id).second)
+        thcheck_follow_on();
+      thcheck_names_lost(ps, THCHECK_STATION);
       if (on.survey != NULL)
         throw thexception(std::format("object already exist -- {}@{}", on.name, on.survey), {thdiag_station(on, ps)});
       else
@@ -960,7 +1023,11 @@ void thdb1d::process_tree()
         }
         else {
           n2 = nodes + (eqi->station.id - 1);
-          thdb1d_equate_nodes(this,n1,n2);
+          try {
+            thdb1d_equate_nodes(this,n1,n2);
+          } catch (const std::exception&) {
+            thcheck_error(std::current_exception());
+          }
         }
         eqi++;
       }
@@ -1073,10 +1140,17 @@ void thdb1d::process_tree()
       }
 
       if ((!n2->is_fixed) && (any_fixed || (component > 0))) {
-        throw thexception(std::format("can not connect {}@{} to centerline network",
+        const thexception e(std::format("can not connect {}@{} to centerline network",
           this->station_vec[n3->id - 1].name,
           this->station_vec[n3->id - 1].survey->get_full_name()),
           {thdiag_station(this->station_vec[n3->id - 1].name, this->station_vec[n3->id - 1].survey)});
+        if (!thcheck_mode)
+          throw e;
+        // stations connected by nosurvey shots only are probably the same problem
+        for (a1 = n2->first_arrow; a1 != NULL; a1 = a1->next_arrow)
+          if (a1->end_node->is_attached)
+            thcheck_follow_on();
+        thcheck_error({}, e);
       }
       
     
@@ -1737,13 +1811,19 @@ void thdb1d::find_loops()
     clcleg->from_uid = this->station_vec[clcleg->from_id - 1].uid;
     clcleg->to_uid = this->station_vec[clcleg->to_id - 1].uid;    
     if (clcleg->from_uid == clcleg->to_uid) {
-      throw thexception(std::format("shot between two equal stations -- {}@{} and {}@{}",
+      const thexception e(std::format("shot between two equal stations -- {}@{} and {}@{}",
           this->station_vec[clcleg->from_id - 1].name,
           this->station_vec[clcleg->from_id - 1].survey->get_full_name(),
           this->station_vec[clcleg->to_id - 1].name,
           this->station_vec[clcleg->to_id - 1].survey->get_full_name()),
           {thdiag_station(this->station_vec[clcleg->from_id - 1].name, this->station_vec[clcleg->from_id - 1].survey),
            thdiag_station(this->station_vec[clcleg->to_id - 1].name, this->station_vec[clcleg->to_id - 1].survey)});
+      if (!thcheck_mode)
+        throw e;
+      thcheck_error({}, e);
+      nlegs--;
+      curleg++;
+      continue;
     }
     from_node = &(nodes[clcleg->from_uid - 1]);
     if ((lastlegseries != long(cleg->series_id)) ||
@@ -1780,6 +1860,11 @@ void thdb1d::find_loops()
     prevlcleg = clcleg;
     clcleg++;
     i++;
+  }
+  if (thcheck_failed()) {
+    delete [] crossst;
+    delete [] lclegs;
+    return;
   }
   if (curseries != NULL) {
     setcrossst(prevlcleg->to_uid);
@@ -3027,10 +3112,18 @@ void thdb1d::postprocess_objects()
   while (obi != this->db->object_list.end()) {
     switch ((*obi)->get_class_id()) {
       case TT_SURFACE_CMD:
-        dynamic_cast<thsurface*>(obi->get())->check_stations();
+        try {
+          dynamic_cast<thsurface*>(obi->get())->check_stations();
+        } catch (const std::exception&) {
+          thcheck_error(std::current_exception());
+        }
         break;
       case TT_SCAN_CMD:
-        dynamic_cast<thscan*>(obi->get())->check_stations();
+        try {
+          dynamic_cast<thscan*>(obi->get())->check_stations();
+        } catch (const std::exception&) {
+          thcheck_error(std::current_exception());
+        }
         break;
     }
     obi++;
@@ -3096,9 +3189,10 @@ void thdb1d::process_xelev()
   while (obi != this->db->object_list.end()) {
     switch ((*obi)->get_class_id()) {
       case TT_DATA_CMD:
+        dp = dynamic_cast<thdata*>(obi->get());
+        xi = dp->extend_list.begin();
+        while (xi != dp->extend_list.end())
         try {
-          dp = dynamic_cast<thdata*>(obi->get());
-          xi = dp->extend_list.begin();
           while(xi != dp->extend_list.end()) {
             if (!xi->to.is_empty()) {
               // find shot to apply extend to
@@ -3202,7 +3296,8 @@ void thdb1d::process_xelev()
           }
         }
         catch (const std::exception& e) {
-          throw thexception(xi->srcf, e);
+          thcheck_error(xi->srcf, e);
+          xi++;
         }
         break;
     }

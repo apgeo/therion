@@ -6,23 +6,74 @@
 #include <catch2/catch.hpp>
 #endif
 
+#include <set>
 #include <string>
 #include <string_view>
 
 TEST_CASE("thcheck_names")
 {
+    // cave with the surveys upper, lower and lower.deep
+    const std::set<std::string_view> surveys = {"", "cave", "upper.cave", "lower.cave", "deep.lower.cave"};
+    const auto exists = [&](std::string_view name) { return surveys.contains(name); };
     thcheck_names names;
-    REQUIRE_FALSE(names.contains("", THCHECK_ANY));
 
-    names.add("lower.cave", THCHECK_STATION);
-    REQUIRE(names.contains("lower.cave", THCHECK_STATION));
-    REQUIRE(names.contains("lower.cave", THCHECK_ANY));
-    REQUIRE_FALSE(names.contains("lower.cave", THCHECK_SURVEY | THCHECK_SCRAP));
-    REQUIRE_FALSE(names.contains("upper.cave", THCHECK_ANY));
+    SECTION("nothing lost")
+    {
+        REQUIRE_FALSE(names.contains("", THCHECK_ANY));
+        REQUIRE_FALSE(names.may_be_lost("upper.cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("nosuch.cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("nosuch", THCHECK_ANY, exists));
+    }
 
-    names.add_all(THCHECK_ITEM | THCHECK_SURVEY);
-    REQUIRE(names.contains("upper.cave", THCHECK_ITEM));
-    REQUIRE_FALSE(names.contains("upper.cave", THCHECK_STATION));
+    SECTION("names lost in one survey")
+    {
+        names.add("lower.cave", THCHECK_ANY);
+        REQUIRE(names.contains("lower.cave", THCHECK_STATION));
+        REQUIRE(names.may_be_lost("lower.cave", THCHECK_STATION, exists));
+        // a survey is missing there
+        REQUIRE(names.may_be_lost("nosuch.lower.cave", THCHECK_STATION, exists));
+        REQUIRE(names.may_be_lost("x.nosuch.lower.cave", THCHECK_STATION, exists));
+        // other surveys are complete, also those inside
+        REQUIRE_FALSE(names.may_be_lost("deep.lower.cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("nosuch.deep.lower.cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("upper.cave", THCHECK_ANY, exists));
+        REQUIRE_FALSE(names.may_be_lost("lower", THCHECK_ANY, exists));
+    }
+
+    SECTION("names of some kinds lost")
+    {
+        // an error in a centreline does not explain a missing scrap
+        names.add("cave", THCHECK_STATION);
+        REQUIRE(names.may_be_lost("cave", THCHECK_STATION, exists));
+        REQUIRE_FALSE(names.may_be_lost("cave", THCHECK_SCRAP | THCHECK_ITEM, exists));
+        // a missing survey is not explained by a missing station
+        REQUIRE_FALSE(names.may_be_lost("nosuch.cave", THCHECK_STATION, exists));
+        names.add("cave", THCHECK_SURVEY);
+        REQUIRE(names.may_be_lost("cave", THCHECK_STATION, exists));
+        REQUIRE(names.may_be_lost("nosuch.cave", THCHECK_STATION, exists));
+        REQUIRE(names.may_be_lost("nosuch.cave", THCHECK_SCRAP, exists));
+        REQUIRE_FALSE(names.may_be_lost("cave", THCHECK_SCRAP, exists));
+    }
+
+    SECTION("names lost at the top level")
+    {
+        names.add("", THCHECK_ANY);
+        REQUIRE(names.may_be_lost("", THCHECK_MAP, exists));
+        REQUIRE(names.may_be_lost("nosuch", THCHECK_MAP, exists));
+        REQUIRE(names.may_be_lost("x.nosuch", THCHECK_MAP, exists));
+        REQUIRE_FALSE(names.may_be_lost("cave", THCHECK_MAP, exists));
+        REQUIRE_FALSE(names.may_be_lost("nosuch.cave", THCHECK_MAP, exists));
+    }
+
+    SECTION("names lost anywhere")
+    {
+        names.add_all(THCHECK_ITEM | THCHECK_SURVEY);
+        REQUIRE(names.contains("upper.cave", THCHECK_ITEM));
+        REQUIRE_FALSE(names.contains("upper.cave", THCHECK_STATION));
+        REQUIRE(names.may_be_lost("deep.lower.cave", THCHECK_ITEM, exists));
+        REQUIRE(names.may_be_lost("nosuch.cave", THCHECK_ITEM, exists));
+    }
 }
 
 TEST_CASE("thcheck_similar")

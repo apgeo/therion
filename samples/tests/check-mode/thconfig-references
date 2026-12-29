@@ -1,0 +1,2 @@
+source references.th
+export map -o new-map/map.pdf

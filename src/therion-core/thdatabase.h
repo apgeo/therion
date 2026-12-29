@@ -347,9 +347,12 @@ class thdatabase {
   
   /**
    * Get object from database.
+   *
+   * @param kinds Kinds of objects the name may refer to, see thcheck_kind;
+   *   used only in check mode.
    */
    
-  thdataobject * get_object(thobjectname on, thsurvey * ps);
+  thdataobject * get_object(thobjectname on, thsurvey * ps, unsigned kinds = ~0U);
 
   
   /**

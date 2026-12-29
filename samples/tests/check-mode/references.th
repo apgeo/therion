@@ -1,0 +1,62 @@
+survey cave
+
+  survey upper
+    input part.th
+  endsurvey
+
+  # nothing is known about the names in this survey
+  survey lost
+    input nosuch.th
+  endsurvey
+
+  centreline
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 10 90 0
+    station 3 "exists"
+    station 9 "does not exist"
+  endcentreline
+
+  equate 1 3@upper
+  equate 2 3@lost     # not printed
+  equate 3 3@lower
+
+  # stations are missing here, but no scraps, lines or maps
+  survey part
+    centreline
+      data normal from to length compass klino
+      3 4 10 0 0
+    endcentreline
+
+    scrap s1 -projection plan -scale [0 0 400 0 0 0 10 0 m]
+      point 0 0 station -name 4     # not printed
+      line wall -id left
+        -50 0
+        -50 400
+      endline
+      area water
+        left
+        right
+      endarea
+    endscrap
+
+    join s1 s3
+  endsurvey
+
+  scrap s2 -projection plan -scale [0 0 400 0 0 0 10 0 m]
+    point 0 0 station -name 1
+    point 0 400 station -name 3@upper
+    point 0 400 station -name 4@upper
+  endscrap
+
+  map m1
+    s2
+    s2@upper
+  endmap
+
+  map m2
+    m1
+    m3@lost     # not printed
+  endmap
+
+endsurvey

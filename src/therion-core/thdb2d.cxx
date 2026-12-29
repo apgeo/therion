@@ -45,6 +45,7 @@
 #include "thinit.h"
 #include "thfilehandle.h"
 #include "therion.h"
+#include "thcheck.h"
 #include "thlog.h"
 #include "thparse.h"
 #include <list>
@@ -456,20 +457,24 @@ void thdb2d::process_references()
 
   thdb_object_list_type::iterator obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {
-    switch ((*obi)->get_class_id()) {
-      case TT_LINE_CMD:
-        dynamic_cast<thline*>(obi->get())->preprocess();
-        break;
-      case TT_LAYOUT_CMD:
-        dynamic_cast<thlayout*>(obi->get())->process_copy();
-        break;
+    try {
+      switch ((*obi)->get_class_id()) {
+        case TT_LINE_CMD:
+          dynamic_cast<thline*>(obi->get())->preprocess();
+          break;
+        case TT_LAYOUT_CMD:
+          dynamic_cast<thlayout*>(obi->get())->process_copy();
+          break;
+      }
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
     }
     obi++;
   }
   
   obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {
-    if ((*obi)->fsptr != NULL) {
+    if ((*obi)->fsptr != NULL) try {
       switch ((*obi)->get_class_id()) {
         case TT_AREA_CMD:
           this->process_area_references(dynamic_cast<tharea*>(obi->get()));
@@ -486,6 +491,8 @@ void thdb2d::process_references()
         case TT_SCRAP_CMD:
           this->process_scrap_references(dynamic_cast<thscrap*>(obi->get()));
       }
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
     }
     obi++;
   }
@@ -493,12 +500,14 @@ void thdb2d::process_references()
 
   obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {
-    if ((*obi)->fsptr != NULL) {
+    if ((*obi)->fsptr != NULL) try {
       switch ((*obi)->get_class_id()) {
         case TT_MAP_CMD:
           this->postprocess_map_references(dynamic_cast<thmap*>(obi->get()));
           break;
       }
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
     }
     obi++;
   }
@@ -515,8 +524,8 @@ void thdb2d::process_area_references(tharea * aptr)
 {
   thdb2dab* cbl = aptr->first_line;
   thdataobject * optr;
-  while (cbl != NULL) {  
-    optr = this->db->get_object(cbl->name, aptr->fsptr);
+  while (cbl != NULL) try {  
+    optr = this->db->get_object(cbl->name, aptr->fsptr, THCHECK_ITEM);
 
     if (optr == NULL) {
       if (cbl->name.survey != NULL)
@@ -542,14 +551,17 @@ void thdb2d::process_area_references(tharea * aptr)
         throw thexception(cbl->source, std::format("line outside of current scrap -- {}", cbl->name.name));
     }
     cbl = cbl->next_line;
+  } catch (const std::exception&) {
+    thcheck_error(std::current_exception());
+    cbl = cbl->next_line;
   }
 }
 
 
 void thdb2d::process_map_references(thmap * mptr)
 {
-  if (!mptr->asoc_survey.is_empty()) {
-		thdataobject * obj = this->db->get_object(mptr->asoc_survey, mptr->asoc_survey.psurvey);
+  if (!mptr->asoc_survey.is_empty()) try {
+		thdataobject * obj = this->db->get_object(mptr->asoc_survey, mptr->asoc_survey.psurvey, THCHECK_SURVEY);
 		if ((obj == NULL) || (obj->get_class_id() != TT_SURVEY_CMD)) {
 			if (mptr->asoc_survey.survey != NULL) 
         throw thexception(mptr->source, std::format("invalid survey reference -- {}@{}", mptr->asoc_survey.name, mptr->asoc_survey.survey));
@@ -557,27 +569,34 @@ void thdb2d::process_map_references(thmap * mptr)
         throw thexception(mptr->source, std::format("invalid survey reference -- {}", mptr->asoc_survey.name));
 		}
 		mptr->asoc_survey.psurvey = dynamic_cast<thsurvey*>(obj);
+	} catch (const std::exception&) {
+	  thcheck_error(std::current_exception());
 	}
 
-  if (mptr->projection_id > 0)
+  if ((mptr->projection_id > 0) || (mptr->projection_id == THMAP_PROJECTION_ERROR))
     return;
   if (mptr->first_item == NULL) {
+    if (mptr->has_error)
+      thcheck_follow_on();
+    mptr->projection_id = THMAP_PROJECTION_ERROR;
     throw thexception(mptr->source, "empty map not allowed");
   }
-  if (mptr->projection_id == -1)
+  if (mptr->projection_id == -1) {
+    mptr->projection_id = THMAP_PROJECTION_ERROR;
     throw thexception("recursive map reference");
+  }
   // let's lock the current map
   mptr->projection_id = -1;
   thdb2dmi * citem = mptr->first_item, * xcitem;
   thdataobject * optr;
   int proj_id = -1;
 
-  while (citem != NULL) {
+  while (citem != NULL) try {
     if (citem->type != TT_MAPITEM_NORMAL) {
       citem = citem->next_item;
       continue;
     }
-    optr = this->db->get_object(citem->name, citem->psurvey);
+    optr = this->db->get_object(citem->name, citem->psurvey, THCHECK_MAP | THCHECK_SCRAP | THCHECK_SURVEY);
     if (optr == NULL) {
       if (citem->name.survey != NULL)
         throw thexception(citem->source, std::format("object does not exist -- {}@{}",
@@ -679,6 +698,11 @@ void thdb2d::process_map_references(thmap * mptr)
                 e);
           }
         }
+        if (mapp->projection_id == THMAP_PROJECTION_ERROR) {
+          // reported there
+          citem->object = mapp;
+          break;
+        }
         if (proj_id == -1) {
           proj_id = mapp->projection_id;
           mptr->is_basic = false;
@@ -771,10 +795,17 @@ void thdb2d::process_map_references(thmap * mptr)
             citem->name.name));
     }
     citem = citem->next_item;
+  } catch (const std::exception&) {
+    thcheck_error(std::current_exception());
+    mptr->has_error = true;
+    citem = citem->next_item;
   }
 #ifdef THDEBUG
   thprint(std::format("\nmap projection {} -> {}\n",mptr->name,proj_id));
 #endif 
+  // the projection is not known because of an error
+  if ((proj_id == -1) && mptr->has_error)
+    proj_id = THMAP_PROJECTION_ERROR;
   mptr->projection_id = proj_id;
 }
 
@@ -784,15 +815,22 @@ void thdb2d::postprocess_map_references(thmap * mptr)
   thdb2dmi * citem = mptr->first_item;
   thdataobject * optr;
   if (mptr->projection_id == -1) {
+    // a map with other items refers to itself, which was reported
+    bool only_previews = true;
+    for (const thdb2dmi * mi = citem; mi != NULL; mi = mi->next_item)
+      if (mi->type == TT_MAPITEM_NORMAL)
+        only_previews = false;
+    if (mptr->has_error || !only_previews)
+      thcheck_follow_on();
 	throw thexception(citem->source, "map cannot contain only previews");
   }
 
-  while (citem != NULL) {
+  while (citem != NULL) try {
     if (citem->type == TT_MAPITEM_NORMAL) {
       citem = citem->next_item;
       continue;
     }
-    optr = this->db->get_object(citem->name, citem->psurvey);
+    optr = this->db->get_object(citem->name, citem->psurvey, THCHECK_MAP | THCHECK_SCRAP | THCHECK_SURVEY);
     if (optr == NULL) {
       if (citem->name.survey != NULL)
         throw thexception(citem->source, std::format("object does not exist -- {}@{}",
@@ -806,7 +844,8 @@ void thdb2d::postprocess_map_references(thmap * mptr)
     switch (optr->get_class_id()) {
       case TT_MAP_CMD:
         mapp = dynamic_cast<thmap*>(optr);
-        if (mapp->projection_id != mptr->projection_id) {
+        if ((mapp->projection_id != mptr->projection_id) &&
+            (mapp->projection_id != THMAP_PROJECTION_ERROR) && (mptr->projection_id != THMAP_PROJECTION_ERROR)) {
           if (citem->name.survey != NULL)
             throw thexception(citem->source, std::format("incompatible map projection -- {}@{}",
               citem->name.name,citem->name.survey));
@@ -838,6 +877,9 @@ void thdb2d::postprocess_map_references(thmap * mptr)
             citem->name.name));
     }
     citem = citem->next_item;
+  } catch (const std::exception&) {
+    thcheck_error(std::current_exception());
+    citem = citem->next_item;
   }
 }
 
@@ -851,7 +893,7 @@ void thdb2d::process_join_references(thjoin * jptr)
   thdb2dprj * cprj;
   int otype;
   while (citem != NULL) {
-    optr = this->db->get_object(citem->name, jptr->fsptr);
+    optr = this->db->get_object(citem->name, jptr->fsptr, THCHECK_ITEM | THCHECK_SCRAP);
     if (optr == NULL) {
       if (citem->name.survey != NULL)
         throw thexception(jptr->source, std::format("object does not exist -- {}@{}",
@@ -927,6 +969,8 @@ void thdb2d::process_join_references(thjoin * jptr)
         if (citem->mark != NULL) {
           citem->line_point = linep->get_marked_station(citem->mark);
           if (citem->line_point == NULL) {
+            if (linep->has_error)
+              thcheck_follow_on();
             if (citem->name.survey != NULL)
               throw thexception(jptr->source, std::format("marked station not found -- {}@{}:{}",
                 citem->name.name,citem->name.survey,citem->mark));
@@ -1001,7 +1045,7 @@ void thdb2d::process_point_references(thpoint * pp)
       extend_error = false;
       err_code = "object does not exist";
       if (! pp->station_name.is_empty()) {
-        optr = this->db->get_object(pp->station_name,pp->fsptr);
+        optr = this->db->get_object(pp->station_name,pp->fsptr, THCHECK_SCRAP);
         if (optr != NULL) {
           if (optr->get_class_id() == TT_SCRAP_CMD) {
             pp->data = dynamic_cast<thscrap*>(optr);
@@ -1034,7 +1078,7 @@ void thdb2d::process_scrap_references(thscrap * sptr)
 {
   thscraplp * lp = sptr->polygon_first;  
   while (lp != NULL) {
-    if (!(lp->station_name.is_empty())) {
+    if (!(lp->station_name.is_empty())) try {
       try {
         lp->station_name.id = this->db->db1d.get_station_id(lp->station_name,lp->station_name.psurvey); //sptr->fsptr);
       } catch (...) {
@@ -1055,6 +1099,8 @@ void thdb2d::process_scrap_references(thscrap * sptr)
           lp->ustation = &(this->db->db1d.station_vec[lp->station->uid - 1]);
         else
           lp->ustation = lp->station;
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
     }
     
     lp = lp->next_item;

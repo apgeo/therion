@@ -4,6 +4,7 @@
 #include "thstok.h"
 
 #include <exception>
+#include <functional>
 #include <map>
 #include <string>
 #include <string_view>
@@ -21,6 +22,12 @@ extern bool thcheck_mode;
  *   empty if the check is complete.
  */
 [[noreturn]] void thcheck_finish(std::string_view not_checked = {});
+
+/**
+ * Check mode: errors are follow-ons of an error reported before; do not print
+ * them.
+ */
+extern bool thcheck_quiet;
 
 /**
  * Check mode: name of a survey without a valid name. Not a valid name itself.
@@ -127,6 +134,15 @@ bool thcheck_has_lost_names(class thsurvey * srv, unsigned kinds);
 void thcheck_names_lost_everywhere(unsigned kinds);
 
 /**
+ * A name was looked for in survey sn (relative to survey ps). If it was not
+ * found and may be missing only because of an error reported before, the next
+ * error is a follow-on; otherwise it is not.
+ *
+ * @param kinds Kinds of objects the name may refer to.
+ */
+void thcheck_lookup(bool found, const char * sn, class thsurvey * ps, unsigned kinds);
+
+/**
  * Surveys whose names may be missing because of an error in the input.
  * Surveys are given by their full names; the top level survey is "".
  */
@@ -151,5 +167,17 @@ class thcheck_names {
    * Whether names of the survey itself may be missing.
    */
   bool contains(std::string_view survey, unsigned kinds) const;
+
+  /**
+   * Whether a name that was not found in the survey may be missing because of
+   * an error. If the survey does not exist, the answer depends on the nearest
+   * survey around it that does: the missing survey should have been there.
+   *
+   * @param survey Full survey name.
+   * @param kinds Kinds of objects the name may refer to.
+   * @param exists Function which returns whether a survey exists.
+   */
+  bool may_be_lost(std::string_view survey, unsigned kinds,
+    const std::function<bool(std::string_view)> & exists) const;
 
 };

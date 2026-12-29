@@ -1,0 +1,18 @@
+{
+  "format": "therion-diagnostics",
+  "format_version": 1,
+  "therion": "VERSION",
+  "status": "error",
+  "diagnostics": [
+    {"severity": "error", "file": "references.th", "line": 9, "message": "can't open file for input -- nosuch.th"},
+    {"severity": "error", "file": "references.th", "line": 27, "message": "invalid identifier -- klino"},
+    {"severity": "error", "file": "references.th", "line": 22, "message": "survey does not exist -- lower"},
+    {"severity": "error", "file": "references.th", "line": 17, "message": "station doesn't exist -- 9", "objects": [{"type": "station", "name": "9", "survey": "cave", "reference": "9"}]},
+    {"severity": "error", "file": "references.th", "line": 32, "message": "station does not exist -- 4", "objects": [{"type": "station", "name": "4", "survey": "part.cave", "reference": "4"}], "follow_on": true},
+    {"severity": "error", "file": "references.th", "line": 39, "message": "object does not exist -- right"},
+    {"severity": "error", "file": "references.th", "line": 43, "message": "object does not exist -- s3"},
+    {"severity": "error", "file": "references.th", "line": 49, "message": "station does not exist -- 4@upper", "objects": [{"type": "station", "name": "4", "survey": "upper.cave", "reference": "4@upper"}]},
+    {"severity": "error", "file": "references.th", "line": 54, "message": "object does not exist -- s2@upper"},
+    {"severity": "error", "file": "references.th", "line": 59, "message": "object does not exist -- m3@lost", "follow_on": true}
+  ]
+}

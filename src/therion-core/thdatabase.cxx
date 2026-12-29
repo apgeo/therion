@@ -468,6 +468,7 @@ bool thdatabase::recover_endsurvey(const char * name, const std::exception & e)
 thsurvey * thdatabase::get_survey(const char * sn, thsurvey * ps)
 {
   thsurvey * xxx = this->get_survey_noexc(sn, ps);
+  thcheck_lookup(xxx != NULL, sn, ps, THCHECK_SURVEY);
   if (xxx != NULL)
     return xxx;
   else
@@ -533,9 +534,14 @@ unsigned long thdatabase::get_survey_id(const char * sn, thsurvey * ps)
 }
 
 
-thdataobject * thdatabase::get_object(thobjectname on, thsurvey * ps)
+thdataobject * thdatabase::get_object(thobjectname on, thsurvey * ps, unsigned kinds)
 {
   unsigned long csurvey_id;
+  if (thcheck_mode && on.is_empty()) {
+    // the name was not valid
+    thcheck_follow_on();
+    throw thexception("missing object name");
+  }
   if ((ps != NULL) || ((on.survey != NULL) && (strlen(on.survey) > 0)))
     csurvey_id = this->get_survey_id(on.survey, ps);
   else
@@ -545,7 +551,9 @@ thdataobject * thdatabase::get_object(thobjectname on, thsurvey * ps)
   
   oi = this->object_map.find(thobjectid(on.name,csurvey_id));
   if (oi == this->object_map.end()) {
-    return this->get_exact_survey_noexc(on.name, (ps == NULL) ? this->fsurveyptr : ps);
+    thsurvey * srv = this->get_exact_survey_noexc(on.name, (ps == NULL) ? this->fsurveyptr : ps);
+    thcheck_lookup(srv != NULL, on.survey, ps, kinds);
+    return srv;
   }
   else
     return oi->second;    
@@ -905,10 +913,23 @@ void thdatabase::preprocess() {
     try {
       switch ((*obi)->get_class_id()) {
         case TT_IMPORT_CMD:
-          dynamic_cast<thimport*>(obi->get())->import_file();
+          if ((*obi)->has_error)
+            thcheck_names_lost((*obi)->fsptr, THCHECK_STATION | THCHECK_SURVEY);
+          else
+            dynamic_cast<thimport*>(obi->get())->import_file();
           break;
       }
     } catch (const std::exception& e) {
+      if (thcheck_mode) {
+        thcheck_error({}, thexception("file import", e));
+        thcheck_names_lost((*obi)->fsptr, THCHECK_STATION | THCHECK_SURVEY);
+        // as import_file() does when it succeeds
+        this->csurveyptr = this->fsurveyptr;
+        this->lcsobjectptr = this->fsurveyptr->loptr;
+        this->csrc = {};
+        obi++;
+        continue;
+      }
       (*obi)->throw_source();
       switch ((*obi)->get_class_id()) {
         case TT_IMPORT_CMD:
@@ -931,11 +952,18 @@ void thdatabase::preprocess() {
     if (thcs_cfg.bbox[0] == thcs_cfg.bbox[2]) thcs_cfg.bbox[2] += 1e-8;
     if (thcs_cfg.bbox[1] == thcs_cfg.bbox[3]) thcs_cfg.bbox[3] += 1e-8;
   }
+  // a wrong cs also causes errors at the places where the right one is used
+  thcheck_quiet = thcheck_failed();
   obi = this->object_list.begin();
   while (obi != this->object_list.end()) {
-	(*obi)->convert_all_cs();
+    try {
+      (*obi)->convert_all_cs();
+    } catch (const std::exception&) {
+      thcheck_error(std::current_exception());
+    }
     obi++;
   }
+  thcheck_quiet = false;
 
 
 

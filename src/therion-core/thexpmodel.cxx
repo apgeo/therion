@@ -47,6 +47,7 @@
 #include "thfilehandle.h"
 #include "thparse.h"
 #include "therion.h"
+#include "thcheck.h"
 #include <filesystem>
 
 #include <cstring>
@@ -206,8 +207,13 @@ void thexpmodel::check_db(class thdatabase * dbp)
   if ((this->format == TT_EXPMODEL_FMT_LOCH) && ((this->items & TT_EXPMODEL_ITEM_WALLS) != 0) &&
       ((this->wallsrc & TT_WSRC_SCANS) != 0)) {
     for (auto & obj : dbp->object_list) {
-      if ((obj->get_class_id() == TT_SCAN_CMD) && obj->fsptr->is_selected())
+      if ((obj->get_class_id() != TT_SCAN_CMD) || !obj->fsptr->is_selected())
+        continue;
+      try {
         dynamic_cast<thscan*>(obj.get())->get_3d();
+      } catch (const std::exception&) {
+        thcheck_error(std::current_exception());
+      }
     }
   }
 }

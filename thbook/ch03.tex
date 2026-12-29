@@ -859,14 +859,16 @@ or
         combined with |-d|, |-b| and the |--print-...| options.
 
         Therion does not stop at the first error. A wrong option, data line or
-        command is reported and skipped, and the check goes on with the next
+        reference is reported and skipped, and the check goes on with the next
         one. A misspelled command is reported and then read as the command that
         was probably meant, unless the word is a right one in another place.
+        An object with an error still exists, so references to it are not
+        reported.
 
         Errors that are probably only a consequence of an error reported before
-        (for example the lines after an unknown command) and wrong
-        lines after the first five in a row in one command are not printed.
-        Their number is printed at the end, with the name of
+        (for example references to stations of a file which could not be
+        opened) and wrong lines after the first five in a row in one command
+        are not printed. Their number is printed at the end, with the name of
         the log file that contains them. They are also written into the
         |--diagnostics| file, with |"follow_on": true|. If they are real, they
         show up in the next run, when the errors above them are corrected.
@@ -879,8 +881,8 @@ or
     too large for the map scale, errors in \MP\ or \TeX\ code of a layout,
     a file that can't be written. The same is true for warnings, for example
     about an invalid scrap outline;
-  * after an error in the configuration or source files: wrong
-    references to stations, scraps and other objects, problems of the
+  * a map that contains itself, as long as another item of that map is wrong;
+  * after an error in the configuration or source files: problems of the
     centreline network (e.g.~surveys that are not connected) and of the
     selected and exported data. Therion says so at the end of the output.
   \endlist

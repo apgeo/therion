@@ -29,6 +29,8 @@
 
 bool thcheck_mode = false;
 
+bool thcheck_quiet = false;
+
 namespace {
 
 thcheck_names check_names;  // names lost because of an error
@@ -38,7 +40,7 @@ std::set<std::string> check_not_shown;  // texts of the follow-on errors
 
 void report(std::string_view text, std::string_view message, const thdiag_info & info)
 {
-  const bool follow_on = check_follow_on;
+  const bool follow_on = check_follow_on || thcheck_quiet;
   check_follow_on = false;
   // e.g. the same recursion found from several maps
   if (check_reported.contains(std::string(text)))
@@ -228,6 +230,25 @@ void thcheck_names_lost_everywhere(unsigned kinds)
   check_names.add_all(kinds);
 }
 
+void thcheck_lookup(bool found, const char * sn, thsurvey * ps, unsigned kinds)
+{
+  if (!thcheck_mode)
+    return;
+  if (found) {
+    check_follow_on = false;
+    return;
+  }
+  std::string survey = (sn != nullptr) ? sn : "";
+  if (const std::string parent = (ps != nullptr) ? ps->get_full_name() : ""; !parent.empty()) {
+    if (!survey.empty())
+      survey += ".";
+    survey += parent;
+  }
+  check_follow_on = check_names.may_be_lost(survey, kinds, [](std::string_view name) {
+    return thdb.survey_map.find(name) != thdb.survey_map.end();
+  });
+}
+
 void thcheck_names::add(std::string_view survey, unsigned kinds)
 {
   this->lost[std::string(survey)] |= kinds;
@@ -242,4 +263,16 @@ bool thcheck_names::contains(std::string_view survey, unsigned kinds) const
 {
   const auto it = this->lost.find(survey);
   return ((this->lost_everywhere | (it != this->lost.end() ? it->second : 0)) & kinds) != 0;
+}
+
+bool thcheck_names::may_be_lost(std::string_view survey, unsigned kinds,
+  const std::function<bool(std::string_view)> & exists) const
+{
+  // full names go from the innermost survey to the outermost one
+  while (!survey.empty() && !exists(survey)) {
+    const auto dot = survey.find('.');
+    survey = (dot == std::string_view::npos) ? std::string_view() : survey.substr(dot + 1);
+    kinds = THCHECK_SURVEY;
+  }
+  return this->contains(survey, kinds);
 }

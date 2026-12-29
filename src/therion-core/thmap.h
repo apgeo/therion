@@ -66,6 +66,14 @@ static const thstok thtt_map_opt[] = {
 
 
 /**
+ * Check mode: ID of the projection of a map, if it is not known because of an
+ * error reported before.
+ */
+
+constexpr int THMAP_PROJECTION_ERROR = -2;
+
+
+/**
  * map class.
  */
 
