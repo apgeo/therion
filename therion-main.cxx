@@ -173,6 +173,9 @@ int main(int argc, char * argv[]) {
     // load input
     thconfig_src_list * sources = thcfg.get_sources();
     thconfig_src_list::iterator srcit;
+    // the source command may be among the errors reported so far
+    if ((sources->size() == 0) && thcheck_failed())
+      thcheck_finish("source files");
     if (sources->size() == 0)
       therror("source files not specified");
 #ifndef THDEBUG
@@ -187,8 +190,14 @@ int main(int argc, char * argv[]) {
       thprint(std::format("\nreading input -- {}\n", srcit->fname));
 #endif 
 
-      thdbreader.read(srcit->fname, srcit->startln, srcit->endln, 
-        thcfg.get_search_path(), &thdb);
+      try {
+        thdbreader.read(srcit->fname, srcit->startln, srcit->endln, 
+          thcfg.get_search_path(), &thdb);
+      } catch (const std::exception&) {
+        // the file can't be opened
+        thcheck_error(std::current_exception());
+        thcheck_names_lost(THCHECK_ANY);
+      }
 
 #ifdef THDEBUG
     thprint("input read\n");
@@ -200,6 +209,10 @@ int main(int argc, char * argv[]) {
     thprint("done\n");
     thtext_inline = false;
 #endif 
+
+    // the rest can be checked only with complete data
+    if (thcheck_failed())
+      thcheck_finish("references, survey network, exports");
 
     // After reading printing
     if (thcmdln.get_print_state() == THPS_LIB_SRC) {
@@ -220,6 +233,7 @@ int main(int argc, char * argv[]) {
 
     // process 2D references
     thdb.db2d.process_references();
+
 
     // selecting objects for output
 #ifdef THDEBUG

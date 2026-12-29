@@ -27,9 +27,9 @@ std::string thdiag_info::text_prefix() const
   return std::format("{} [{}] -- ", this->file, this->line);
 }
 
-void thdiag::add(thdiag_severity severity, std::string_view message, const thdiag_info & info)
+void thdiag::add(thdiag_severity severity, std::string_view message, const thdiag_info & info, bool follow_on)
 {
-  this->records.push_back({severity, std::string(message), info});
+  this->records.push_back({severity, std::string(message), info, follow_on});
   // e.g. a warning from a destructor of a global object at exit
   if (this->written)
     this->write(this->written_failed);
@@ -50,6 +50,11 @@ void thdiag::set_output_file(std::string_view file_name)
   this->output_file = path.string();
   if (std::filesystem::is_regular_file(path, ec))
     std::filesystem::remove(path, ec);
+}
+
+bool thdiag::has_output_file() const
+{
+  return !this->output_file.empty();
 }
 
 namespace {
@@ -167,6 +172,8 @@ std::string thdiag::to_json(bool failed) const
       }
       out += "]";
     }
+    if (r.follow_on)
+      out += ", \"follow_on\": true";
     out += "}";
   }
   out += first ? "]\n" : "\n  ]\n";

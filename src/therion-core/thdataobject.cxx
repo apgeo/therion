@@ -131,6 +131,11 @@ bool thdataobject::get_cmd_ends_match(const char * /*cmd*/) {
 }
 
 
+void thdataobject::recover_set(const thcmd_option_desc & /*cod*/, int /*nargs*/)
+{
+}
+
+
 const char * thdataobject::get_cmd_name()
 {
   return NULL;

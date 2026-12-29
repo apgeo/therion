@@ -73,11 +73,17 @@ void thparse_objectname(thobjectname & ds, thmbuffer * sstore, char * src, thdat
       ds.survey = src + 1;
       break;
     }
-  if (!th_is_extkeyword(ds.name))
-    throw thexception(std::format("invalid object name -- {}", ds.name));
+  if (!th_is_extkeyword(ds.name)) {
+    const std::string msg = std::format("invalid object name -- {}", ds.name);
+    ds.clear();
+    throw thexception(msg);
+  }
   if (ds.survey != NULL)
-    if (!th_is_keyword_list(ds.survey, '.'))
-      throw thexception(std::format("invalid survey name -- {}", ds.survey));
+    if (!th_is_keyword_list(ds.survey, '.')) {
+      const std::string msg = std::format("invalid survey name -- {}", ds.survey);
+      ds.clear();
+      throw thexception(msg);
+    }
   ds.name = sstore->append(ds.name);
   if (ds.survey != NULL)
     ds.survey = sstore->append(ds.survey);

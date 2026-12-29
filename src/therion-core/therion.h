@@ -62,6 +62,16 @@
 [[noreturn]] void therror(const thdiag_info& info, std::string_view message, std::source_location loc = std::source_location::current());
 
 /**
+ * Print an error and record it for the diagnostics file. Does not terminate
+ * the program.
+ *
+ * @param text Text to print.
+ * @param message Message without the location, as recorded.
+ * @param info Structured part, as recorded.
+ */
+void threport_error(std::string_view text, std::string_view message, const thdiag_info& info, std::source_location loc = std::source_location::current());
+
+/**
  * Report warning.
  *
  * Writes warning message to stderr.

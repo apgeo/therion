@@ -588,6 +588,13 @@ class thpoint : public th2ddataobject {
 
 
   /**
+   * Set a valid type if the given one is unknown (check mode only).
+   */
+
+  void recover_set(const thcmd_option_desc & cod, int nargs) override;
+
+
+  /**
    * Print object properties.
    */
 

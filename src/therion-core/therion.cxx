@@ -51,10 +51,7 @@ bool thtext_inline = false;
 
 char * thexecute_cmd = NULL;
 
-namespace {
-
-// text: as printed; message and info: as recorded for the diagnostics file
-[[noreturn]] void therror_impl(std::string_view text, std::string_view message, const thdiag_info& info, [[maybe_unused]] const std::source_location loc)
+void threport_error(std::string_view text, std::string_view message, const thdiag_info& info, [[maybe_unused]] const std::source_location loc)
 {
   try {
     get_thdiag().add(thdiag_severity::error, message, info);
@@ -68,6 +65,14 @@ namespace {
 #endif
   thprint2err(text);
   thprint2err("\n");
+}
+
+namespace {
+
+// text: as printed; message and info: as recorded for the diagnostics file
+[[noreturn]] void therror_impl(std::string_view text, std::string_view message, const thdiag_info& info, const std::source_location loc)
+{
+  threport_error(text, message, info, loc);
   if (thcheck_mode)
     thcheck_finish("the rest of the data");
   get_thdiag().write(true);

@@ -161,6 +161,7 @@ class thdatabase {
   
   
   int ccontext = {};  ///< Current context.
+  bool check_unknown_cmd = false;  ///< Check mode: an unknown command may have been a survey.
   class thsurvey * csurveyptr = {},  ///< Pointer to the current survey.
     * fsurveyptr = {};  ///< Pointer to the first survey.
   unsigned csurveylevel = {}; ///< Current survey level.
@@ -260,6 +261,20 @@ class thdatabase {
    */
    
   void insert(std::unique_ptr<thdataobject> unique_optr);
+
+
+  /**
+   * Close the current scrap.
+   */
+
+  void close_scrap();
+
+
+  /**
+   * Close the current survey.
+   */
+
+  void close_survey();
   
   
   /**
@@ -369,6 +384,15 @@ class thdatabase {
   void insert_equate(int nargs, char ** args);
 
 private:
+
+  /**
+   * Report an endsurvey command with a name of another survey (check mode
+   * only).
+   *
+   * @return Whether the command closes the current survey.
+   */
+  bool recover_endsurvey(const char * name, const std::exception & e);
+
   /**
    * @brief adds thdata if the object is thsurvey
    * @param obj new object

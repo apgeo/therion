@@ -69,6 +69,18 @@ class thdatareader {
   thinput * get_cinf() {return &(this->inp);}
   
     
+  private:
+
+  /**
+   * Set an option given on the command line. In check mode a wrong option is
+   * reported and skipped.
+   *
+   * @param follow_on Whether an error is probably caused by a previous one.
+   * @return Whether the option was set.
+   */
+
+  bool set_cmd_option(class thdataobject * objptr, const class thcmd_option_desc & optd, char ** opts, unsigned long opos, bool follow_on = false);
+
 };
 
 

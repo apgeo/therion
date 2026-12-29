@@ -242,6 +242,15 @@ void thline::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
 }
 
 
+void thline::recover_set(const thcmd_option_desc & /*cod*/, int /*nargs*/)
+{
+  if (this->type == TT_LINE_TYPE_UNKNOWN) {
+    this->type = TT_LINE_TYPE_U;
+    this->parse_u_subtype("unknown");
+  }
+}
+
+
 void thline::self_print_properties(FILE * outf)
 {
   th2ddataobject::self_print_properties(outf);

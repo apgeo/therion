@@ -53,6 +53,7 @@
 #include "thproj.h"
 #include "thparse.h"
 #include "therion.h"
+#include "thcheck.h"
 
 #include <cstring>
 #include <format>
@@ -208,7 +209,17 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
   
   
   // Call start_insert object method.
-  optr->start_insert();
+  try {
+    optr->start_insert();
+  } catch (const std::exception& e) {
+    if (!thcheck_mode)
+      throw;
+    if (optr->has_error)
+      thcheck_follow_on();
+    // insert it nevertheless, so that references to it are found
+    thcheck_error(this->csrc, e);
+    optr->has_error = true;
+  }
   this->check_context(optr);
   
   // Let's take case of insertion of special objects
@@ -230,6 +241,12 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
     return;
   
   optr_class_id = optr->get_class_id();
+  bool is_duplicate = false;
+
+  // the name was not valid; an empty one belongs to the top level survey
+  if (thcheck_mode && (optr_class_id == TT_SURVEY_CMD) && (this->fsurveyptr != NULL) && (strlen(optr->name) == 0))
+    optr->name = thcheck_unnamed;
+
   // Let's check, if name already not defined.
 
   if ((strlen(optr->name) > 0) && 
@@ -238,7 +255,14 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
     if (this->object_map.find(thobjectid(optr->name,csurvey_id)) !=
         this->object_map.end()) {
       optr_name = optr->get_name();  
-      throw thexception(std::format("duplicate object name -- {}", optr_name));
+      const thexception e(std::format("duplicate object name -- {}", optr_name));
+      if (!thcheck_mode)
+        throw e;
+      // e.g. objects of a survey whose survey command was not understood
+      if (thcheck_has_lost_names(this->csurveyptr, THCHECK_SURVEY) || (strcmp(optr->name, thcheck_unnamed) == 0))
+        thcheck_follow_on();
+      thcheck_error(this->csrc, e);
+      is_duplicate = true;
     }
   }
   
@@ -249,13 +273,25 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
     case TT_ENDSURVEY_CMD:
       // let's check, if name of endsurvey is correct
       if (strlen(optr->name) > 0) {
-        if (strcmp(optr->name, csurveyptr->name) != 0)
-          throw thexception(std::format("survey - endsurvey names don't match -- {} - {}",
+        if (strcmp(optr->name, csurveyptr->name) != 0) {
+          const thexception e(std::format("survey - endsurvey names don't match -- {} - {}",
             csurveyptr->name, optr->name));
+          if (!thcheck_mode)
+            throw e;
+          if (!this->recover_endsurvey(optr->name, e))
+            break;
+        }
       }
 
       if ((optr->get_class_id() == TT_ENDSURVEY_CMD) && (this->fsurveyptr->id == this->csurveyptr->id)) {
-        throw thexception("missing survey before endsurvey command");
+        const thexception e("missing survey before endsurvey command");
+        if (!thcheck_mode)
+          throw e;
+        if (this->check_unknown_cmd || thcheck_has_lost_names(this->csurveyptr, THCHECK_SURVEY))
+          thcheck_follow_on();
+        thcheck_error(this->csrc, e);
+        thcheck_names_lost_everywhere(THCHECK_ANY);
+        break;
       }
 
       // whether csurvey is not the first one
@@ -265,25 +301,25 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
       //  this->csurveyptr = NULL;
       //}
       //else {
-        this->csurveyptr = csurveyptr->fsptr;
-        this->lcsobjectptr = csurveyptr->loptr;
+        this->close_survey();
       //}
-      this->csurveylevel--;
-      this->csrc.context = csurveyptr;
       break;
       
     // end of scrap
     case TT_ENDSCRAP_CMD:
       // let's check, if name of endsurvey is correct
       if (strlen(optr->name) > 0) {
-        if (strcmp(optr->name, cscrapptr->name) != 0)
-          throw thexception(std::format("scrap - endscrap names don't match -- {} - {}",
+        if (strcmp(optr->name, cscrapptr->name) != 0) {
+          const thexception e(std::format("scrap - endscrap names don't match -- {} - {}",
             cscrapptr->name, optr->name));
+          if (!thcheck_mode)
+            throw e;
+          if (strlen(cscrapptr->name) == 0)
+            thcheck_follow_on();
+          thcheck_error(this->csrc, e);
+        }
       }
-      this->ccontext = THCTX_SURVEY;
-      this->cscrapptr = NULL;
-      this->lcscrapoptr = NULL;
-      this->csrc.context = csurveyptr;
+      this->close_scrap();
       break;
   
     // other objects that has to be inserted into database
@@ -293,7 +329,8 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
 
       // let's insert object into database
       this->object_list.push_back(std::move(unique_optr));
-      this->object_map[thobjectid(optr->name, csurvey_id)] = optr;
+      if (!is_duplicate)
+        this->object_map[thobjectid(optr->name, csurvey_id)] = optr;
       
       if (this->lcsobjectptr != NULL) {
         this->lcsobjectptr->nsptr = optr;
@@ -351,6 +388,9 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
             survey_optr->full_name_reverse();
           }
 
+          // names of both surveys are looked for in the last one
+          if (thcheck_mode && (this->survey_map.find(survey_optr->full_name) != this->survey_map.end()))
+            thcheck_names_lost(survey_optr, THCHECK_ANY);
           this->survey_map[survey_optr->full_name] = survey_optr;
           this->csurveyptr = survey_optr;
           this->lcsobjectptr = survey_optr->loptr;
@@ -376,6 +416,53 @@ void thdatabase::insert(std::unique_ptr<thdataobject> unique_optr)
   }
   
 }  // end of object inserion
+
+
+void thdatabase::close_scrap()
+{
+  this->ccontext = THCTX_SURVEY;
+  this->cscrapptr = NULL;
+  this->lcscrapoptr = NULL;
+  this->csrc.context = csurveyptr;
+}
+
+
+void thdatabase::close_survey()
+{
+  this->csurveyptr = csurveyptr->fsptr;
+  this->lcsobjectptr = csurveyptr->loptr;
+  this->csurveylevel--;
+  this->csrc.context = csurveyptr;
+}
+
+
+bool thdatabase::recover_endsurvey(const char * name, const std::exception & e)
+{
+  // the invalid name of the survey was reported
+  if (strcmp(this->csurveyptr->name, thcheck_unnamed) == 0)
+    return true;
+  const bool lost = thcheck_has_lost_names(this->csurveyptr, THCHECK_SURVEY);
+  if (lost)
+    thcheck_follow_on();
+  thcheck_error(this->csrc, e);
+
+  // if endsurvey of the current survey is missing, a survey around it is closed
+  thsurvey * srv = this->csurveyptr;
+  while ((srv != NULL) && (strcmp(srv->name, name) != 0))
+    srv = srv->fsptr;
+  if (srv != NULL) {
+    while (this->csurveyptr != srv)
+      this->close_survey();
+    thcheck_names_lost_everywhere(THCHECK_ANY);
+    return true;
+  }
+  // the survey command was probably not understood
+  if (lost || (this->csurveyptr == this->fsurveyptr)) {
+    thcheck_names_lost_everywhere(THCHECK_ANY);
+    return false;
+  }
+  return true;
+}
 
 
 thsurvey * thdatabase::get_survey(const char * sn, thsurvey * ps)
@@ -563,7 +650,14 @@ void thdatabase::end_insert()
   if (this->csurveyptr->id != this->fsurveyptr->id) {
     thdb_revision_set_type::iterator ii = 
         this->revision_set.find(threvision(this->csurveyptr->id, 0));
-    therror(ii->srcf, std::format("incomplete survey - endsurvey pair -- {}", this->csurveyptr->full_name));
+    if (thcheck_has_lost_names(this->csurveyptr, THCHECK_SURVEY))
+      thcheck_follow_on();
+    thcheck_error(ii->srcf, std::format("incomplete survey - endsurvey pair -- {}", this->csurveyptr->full_name));
+    // only in check mode: go on with the next source at the top level
+    // surveys after a not closed one at the top level were taken for its parts
+    thcheck_names_lost_everywhere(this->csurveyptr->fsptr == this->fsurveyptr ? THCHECK_SURVEY : THCHECK_ANY);
+    while (this->csurveyptr->id != this->fsurveyptr->id)
+      this->close_survey();
   }
 }
 

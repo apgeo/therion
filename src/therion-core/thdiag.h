@@ -63,6 +63,7 @@ struct thdiag_record {
   thdiag_severity severity;  ///< Severity.
   std::string message;  ///< Message text without the location prefix.
   thdiag_info info;  ///< Structured part.
+  bool follow_on = false;  ///< Probably caused by another error; not printed.
 };
 
 /**
@@ -81,7 +82,7 @@ class thdiag {
    * Record a message. If the file has already been written (a message
    * reported while therion exits), it is written again.
    */
-  void add(thdiag_severity severity, std::string_view message, const thdiag_info & info = {});
+  void add(thdiag_severity severity, std::string_view message, const thdiag_info & info = {}, bool follow_on = false);
 
   /**
    * Return the recorded messages.
@@ -96,6 +97,11 @@ class thdiag {
    * missing after the run, therion ended abnormally.
    */
   void set_output_file(std::string_view file_name);
+
+  /**
+   * Whether the JSON output file is set.
+   */
+  bool has_output_file() const;
 
   /**
    * Return the JSON document.

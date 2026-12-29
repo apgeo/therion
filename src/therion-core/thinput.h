@@ -67,6 +67,7 @@ private:
   ifile * last_ptr;  ///< Pointer to the last file.
 
 private:
+  bool repeat = false;  ///< Read the current line once more.
   void open_file(const char * fname);
   void close_file();
   
@@ -170,6 +171,18 @@ public:
    *   by adding these suffixes.
 	 */
 	char * read_line();
+
+  /**
+   * Let read_line return the current line once more.
+   *
+   * @param cmd Replacement of the first word of the line, if not NULL.
+   */
+  void repeat_line(const char * cmd = nullptr);
+
+  /**
+   * Whether the next line is the current one.
+   */
+  bool is_repeated() const;
 	
 	/**
 	 * Return command string.

@@ -282,6 +282,13 @@ class thconfig {
 extern thconfig thcfg;
 
 
+/**
+ * Whether the word is a command of the configuration file.
+ */
+
+bool thconfig_is_command(const std::string & word);
+
+
 #endif
 
 

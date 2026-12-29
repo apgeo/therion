@@ -208,6 +208,11 @@ class thdata : public thdataobject {
   
   void complete_interleaved_data();  ///< Complete data (if interleaved).
 
+  int d_line_start = 0;  ///< Item at which the last data line started.
+  bool d_skip = false;  ///< Check mode: skip data lines, their order is not known.
+
+  void recover_data_leg(int nargs);  ///< Check mode: go on after a wrong data line.
+
   void set_data_fix(int nargs, char ** args);  ///< Add fixed station to data.
   
   void set_data_equate(int nargs, char ** args);  ///< Add equivalency.
@@ -279,6 +284,13 @@ class thdata : public thdataobject {
    */
   
   bool is(int class_id) override;
+
+
+  /**
+   * Remove what a wrong option has left behind (check mode only).
+   */
+
+  void recover_set(const thcmd_option_desc & cod, int nargs) override;
   
   
   /**

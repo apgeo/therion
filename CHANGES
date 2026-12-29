@@ -4,7 +4,8 @@ therion:
  * new `--diagnostics <file>' command line option writing warnings and errors
    as a JSON document, with input file, line and referred stations as fields
  * new `--check' command line option reading and processing the data without
-   exporting anything [#817]
+   exporting anything; it goes on after an error, so that one run reports many
+   errors [#817]
 
 --------------------------------------------------------------------------------
 

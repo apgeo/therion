@@ -1,0 +1,62 @@
+survey cave
+
+  input nosuch.th
+
+  # a word that is right in another place is not read as a misspelled command
+  export map -projection plan -o map.pdf
+
+  # a wrong reading, but the station exists
+  centreline
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 ten 90 0
+    3 4 10 95 0
+    station 4 "wrong flag" foo
+  endcentreline
+
+  surveys typo
+
+  # misspelled commands are read as the command that was probably meant
+  survey typo
+    centrline
+      data normal from to length compass clino
+      6 7 10 0 0
+      7 8 10 0
+    endcentrline
+  endsurvey
+
+  # an unknown command and its body are reported once
+  something else
+    first line
+    second line
+  endsomething
+
+  scraps s1 s2
+
+  scrap s1 -projection plan -scale [0 0 400 0 0 0 10 0 m]
+    point 0 0 station -name 1
+    point 0 0 no-such-type -text "an option that this type may have"
+    line wall -id left
+      -50 0
+      -50 up
+      -50 400
+    endline
+      reverse on
+    line no-such-type -id right
+      50 0
+      50 400
+    endline
+  endscrap
+
+  # endcentreline is missing
+  centreline
+    3 6 10 0 0
+
+endsurvey
+
+survey last
+  centreline
+    1 2 10 0 400
+    2 3 10 90
+  endcentreline
+endsurvey

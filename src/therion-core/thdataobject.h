@@ -253,7 +253,8 @@ class thdataobject {
   unsigned long id;  ///< Object identifier.
   
   bool selected,  ///< Whether object is selected.
-    tmp_bool = false;  ///< Temporary variable for some algorithms
+    tmp_bool = false,  ///< Temporary variable for some algorithms
+    has_error = false;  ///< Check mode: an error in the definition was reported.
 
   thlayout_color selected_color; ///< Selection color.
     
@@ -349,6 +350,17 @@ class thdataobject {
   virtual bool get_cmd_ends_match(const char * cmd);
   
   
+  /**
+   * Make the object safe to use after set() has thrown (check mode only).
+   *
+   * @param cod Option passed to set().
+   * @param nargs Number of arguments on the line, or 0 if the line does not
+   *   belong to the object.
+   */
+
+  virtual void recover_set(const thcmd_option_desc & cod, int nargs);
+
+
   /**
    * Return command name.
    */

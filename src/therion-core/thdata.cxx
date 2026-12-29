@@ -36,6 +36,7 @@
 #include "thdatabase.h"
 #include "thparse.h"
 #include "therion.h"
+#include "thcheck.h"
 #include "icase.h"
 
 #include <cstring>
@@ -243,6 +244,8 @@ void thdata::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
   switch (cod.id) {
   
     case 0:
+      if (this->cgroup->d_skip)
+        break;
       // let's split the line
       thsplit_args(& this->db->mbuff_tmp, *args);
       this->cgroup->insert_data_leg(this->db->mbuff_tmp.get_size(),
@@ -333,6 +336,7 @@ void thdata::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
     case TT_DATA_DATA:
       if ((indataline & THOP_INLINE) == 0)
         throw thexception("not a command line option -- data");
+      this->cgroup->d_skip = false;
       this->cgroup->set_data_data(cod.nargs, args);
       break;
       
@@ -370,6 +374,8 @@ void thdata::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
       this->cgroup->complete_interleaved_data();
       this->cgroup->cd_leg_def = false;
       this->cgroup->d_current = 0;
+      if (this->cgroup->d_nitems > 0)
+        this->cgroup->d_skip = false;
       break;
     
     case TT_DATA_CALIBRATE:
@@ -438,6 +444,118 @@ void thdata::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
       thdataobject::set(cod, args, argenc, indataline);
   }
 }
+
+template <typename T>
+static void thdata_remove_unnamed(T & list)
+{
+  if (!list.empty() && list.back().station.is_empty())
+    list.pop_back();
+}
+
+
+void thdata::recover_set(const thcmd_option_desc & cod, int nargs)
+{
+  thdata * grp = this->cgroup;
+  switch (cod.id) {
+    case 0:
+      grp->recover_data_leg(nargs);
+      break;
+    case TT_DATA_DATA:
+      grp->reset_data();
+      grp->d_skip = true;
+      thcheck_names_lost(THCHECK_STATION);
+      break;
+    case TT_DATA_FIX:
+      // only the existence of the station matters after an error
+      if (!grp->fix_list.empty() && grp->fix_list.back().station.is_empty()) {
+        grp->fix_list.pop_back();
+        thcheck_names_lost(THCHECK_STATION);
+      }
+      break;
+    case TT_DATA_EQUATE:
+      thdata_remove_unnamed(grp->equate_list);
+      break;
+    case TT_DATA_STATION:
+      thdata_remove_unnamed(grp->ss_list);
+      break;
+    case TT_DATA_MARK:
+      thdata_remove_unnamed(grp->mark_list);
+      break;
+    default:
+      break;
+  }
+}
+
+
+void thdata::recover_data_leg(int nargs)
+{
+  // not a data line
+  if (nargs == 0) {
+    if (this->d_type == TT_DATATYPE_DIMS)
+      this->dims_list.pop_back();
+    else
+      this->cd_leg->is_valid = false;
+    return;
+  }
+
+  if (this->d_type == TT_DATATYPE_DIMS) {
+    this->dims_list.pop_back();
+    this->d_current = 0;
+    return;
+  }
+
+  // number of items in the wrong line
+  int nitems = 0;
+  bool ignore_rest = false;
+  for (int i = this->d_line_start; (i < this->d_nitems) && (this->d_order[i] != TT_DATALEG_NEWLINE); i++) {
+    if (this->d_order[i] == TT_DATALEG_IGNOREALL)
+      ignore_rest = true;
+    else
+      nitems++;
+  }
+  const bool first_line = (this->d_line_start == 0);
+  const bool last_line = !first_line || !this->di_newline;
+
+  // the next line starts after newline or with a new leg
+  this->d_current = last_line ? 0 : this->d_line_start + nitems + (ignore_rest ? 1 : 0) + 1;
+
+  if (!this->di_interleaved) {
+    if (this->cd_leg->from.is_empty() || this->cd_leg->to.is_empty()) {
+      this->cd_leg->is_valid = false;
+      thcheck_names_lost(THCHECK_STATION);
+    }
+    // the stations exist, but there are no usable readings
+    this->cd_leg->data_type = TT_DATATYPE_NOSURVEY;
+    if (this->d_nitems == 0)
+      this->d_skip = true;
+    return;
+  }
+
+  if (last_line)
+    this->cd_leg->data_type = TT_DATATYPE_NOSURVEY;
+  if (!this->cd_leg->station.is_empty()) {
+    // the previous leg ends at a known station
+    if (last_line) {
+      try {
+        this->complete_interleaved_data();
+      } catch (const std::exception&) {
+        // the error was reported already
+        this->cd_leg->is_valid = false;
+      }
+    }
+    if ((nargs == nitems) || (ignore_rest && (nargs > nitems)))
+      return;
+  }
+  // a station or a line is missing: it is not known where the next leg starts
+  this->cd_leg_def = false;
+  this->pd_leg_def = false;
+  thcheck_names_lost(THCHECK_STATION);
+  if (nargs != nitems) {
+    this->d_current = 0;
+    this->d_skip = true;
+  }
+}
+
 
 void thdata::self_print_properties(FILE * outf)
 {
@@ -1664,6 +1782,7 @@ void thdata::insert_data_leg(int nargs, char ** args)
   
   int carg;
   
+  this->d_line_start = this->d_current;
   if ((this->d_current == 0) && (this->d_type != TT_DATATYPE_DIMS)) {
   
     this->pd_leg = this->cd_leg;
@@ -2245,8 +2364,13 @@ void thdata::complete_interleaved_data()
     this->pd_leg->tocounter = this->cd_leg->counter;
     if ((!thisnan(this->pd_leg->fromcounter)) &&
       (!thisnan(this->pd_leg->tocounter)) &&
-      (this->pd_leg->fromcounter > this->pd_leg->tocounter))
+      (this->pd_leg->fromcounter > this->pd_leg->tocounter)) {
+      // in check mode the leg is used only to define its stations
+      this->pd_leg->data_type = TT_DATATYPE_NOSURVEY;
+      this->pd_leg->is_valid = true;
+      this->pd_leg_def = false;
       throw thexception("negative counter difference");
+    }
   }
   
   // set the depth
@@ -2262,8 +2386,16 @@ void thdata::complete_interleaved_data()
 
 void thdata::start_insert()
 {
-  if (this->cgroup->ugroup != NULL)
-    throw thexception("missing endgroup");
+  if (this->cgroup->ugroup != NULL) {
+    const thexception e("missing endgroup");
+    if (!thcheck_mode)
+      throw e;
+    if (this->has_error)
+      thcheck_follow_on();
+    thcheck_error(this->db->csrc, e);
+    while (this->cgroup->ugroup != NULL)
+      this->end_group();
+  }
   this->complete_interleaved_data();
 }
 
@@ -2816,7 +2948,13 @@ void thdata::start_group() {
   thdata * tmp = new thdata;
 
   tmp->ugroup = this->cgroup;
-  this->cgroup->complete_interleaved_data();
+  try {
+    this->cgroup->complete_interleaved_data();
+  } catch (const std::exception& e) {
+    if (!thcheck_mode)
+      throw;
+    thcheck_error(this->db->csrc, e);
+  }
   this->cgroup->cd_leg_def = false;
   this->cgroup->d_current = 0;
   
@@ -2908,6 +3046,7 @@ void thdata::start_group() {
   for (int i = 0; i < THDATA_MAX_ITEMS; i++)
     tmp->d_order[i] = this->cgroup->d_order[i];
   tmp->d_nitems = this->cgroup->d_nitems;
+  tmp->d_skip = this->cgroup->d_skip;
   tmp->d_mark = this->cgroup->d_mark;
   tmp->d_flags = this->cgroup->d_flags;
   tmp->d_shot_attr = this->cgroup->d_shot_attr;
@@ -2929,7 +3068,13 @@ void thdata::end_group() {
   }
   thdata * tmp = this->cgroup;
   this->cgroup = this->cgroup->ugroup;
-  tmp->complete_interleaved_data();
+  try {
+    tmp->complete_interleaved_data();
+  } catch (const std::exception& e) {
+    if (!thcheck_mode)
+      throw;
+    thcheck_error(this->db->csrc, e);
+  }
   
   // do cgroupu prida vsetky zoznamy ktore existuju
   // teda stations, fixes, equates a legs

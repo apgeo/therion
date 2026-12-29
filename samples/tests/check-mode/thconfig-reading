@@ -1,0 +1,15 @@
+source reading.th
+exprt map -o new-map/map.pdf
+# this command belongs to the source files
+map m9
+  s1
+endmap
+layout l1
+  scale 1 500
+  scale one 500
+endlayout
+# endlayout is missing
+layout l2
+  grid bottom
+export map -projction plan -o new-map/map.pdf
+export model -o new-model/model.lox

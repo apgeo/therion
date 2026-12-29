@@ -28,6 +28,7 @@
 #include "thinput.h"
 #include "thchencdata.h"
 #include "therion.h"
+#include "thcheck.h"
 #include "thexception.h"
 #include "thversion.h"
 #include "thparse.h"
@@ -39,6 +40,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <limits>
 
 namespace fs = std::filesystem;
 
@@ -333,11 +335,13 @@ void thinput::open_file(const char * fname)
     }
 #ifdef THWIN32
     if (n_rec == THMAXFREC) {
-      therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("too many file inclusions -- probably input recursion -- {}", fname));
+      thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("too many file inclusions -- probably input recursion -- {}", fname));
+      ifptr->close();
     }
 #else
     if (is_rec) {
-      therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("recursive file inclusion -- {}", fname));
+      thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("recursive file inclusion -- {}", fname));
+      ifptr->close();
     }
 #endif
     else {
@@ -390,6 +394,29 @@ void thinput::reset()
 }
 
 
+void thinput::repeat_line(const char * cmd)
+{
+  std::string line = this->linebf;
+  if (cmd != nullptr) {
+    const auto is_space = [](char c) { return static_cast<unsigned char>(c) < 33; };
+    const auto first = std::find_if_not(line.begin(), line.end(), is_space);
+    line.replace(first, std::find_if(first, line.end(), is_space), cmd);
+  }
+  // several joined lines may be longer than one line can be
+  if (line.size() >= static_cast<size_t>(thinput::max_line_size))
+    return;
+  line.copy(this->lnbuffer.get(), line.size());
+  this->lnbuffer[line.size()] = 0;
+  this->repeat = true;
+}
+
+
+bool thinput::is_repeated() const
+{
+  return this->repeat;
+}
+
+
 char * thinput::read_line()
 {
   int ln_state = 0;
@@ -406,19 +433,34 @@ char * thinput::read_line()
     }
       
     // check eof state of last open file
-    if (this->last_ptr->sh.eof()) {
+    if (this->last_ptr->sh.eof() && !this->repeat) {
       this->close_file();
       continue;
     }
 
     // OK, we can read the line
-    this->last_ptr->sh.getline(this->lnbuffer.get(), thinput::max_line_size);
-    this->last_ptr->lnumber++;
+    if (this->repeat)
+      this->repeat = false;
+    else {
+      this->last_ptr->sh.getline(this->lnbuffer.get(), thinput::max_line_size);
+      this->last_ptr->lnumber++;
+    }
 
     // Check, if reading was OK.
     
     if (this->last_ptr->sh.fail() && (!(this->last_ptr->sh.eof()))) {
-      therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), "line too long");
+      thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), "line too long");
+      thcheck_names_lost(THCHECK_ANY);
+      if (this->last_ptr->sh.bad()) {
+        // not a readable file, e.g. a directory
+        this->close_file();
+        continue;
+      }
+      // skip the rest of the line
+      this->last_ptr->sh.clear();
+      this->last_ptr->sh.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+      mline = false;
+      continue;
     }
     
     // now let's find last non white character
@@ -468,34 +510,53 @@ char * thinput::read_line()
       
         case TT_INPUT:
           if (this->input_sensitivity) {
-            if (this->tmpmb.get_size() != 1)
-              therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("one input file name expected -- {}", \
+            if (this->tmpmb.get_size() != 1) {
+              thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("one input file name expected -- {}", \
                 this->valuebf.c_str()));
-            else
+              thcheck_names_lost(THCHECK_ANY);
+            }
+            else try {
               this->open_file(*(this->tmpmb.get_buffer()));
+            }
+            catch (const std::exception& e) {
+              if (!thcheck_mode)
+                throw;
+              thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), e);
+              thcheck_names_lost(THCHECK_ANY);
+            }
           }
           continue;
           
         case TT_ENCODING:
-          if (this->tmpmb.get_size() != 1)
-            therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("encoding name expected -- {}", \
+          if (this->tmpmb.get_size() != 1) {
+            thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("encoding name expected -- {}", \
               this->valuebf.c_str()));
+            continue;
+          }
           this->last_ptr->encoding = \
             thmatch_token(*(this->tmpmb.get_buffer()), thtt_encoding);
           if (this->last_ptr->encoding == TT_UNKNOWN_ENCODING) {
-            therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("unknown encoding -- {}", \
+            thcheck_error(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), std::format("unknown encoding -- {}", \
               this->valuebf.c_str()));
             this->last_ptr->encoding = TT_UTF_8;
           }
           continue;
           
         case TT_REQUIRE:
-          if (auto nargs = this->tmpmb.get_size(); nargs != 1) {
-            throw thexception(std::format("expect exactly one argument for 'require', got {}", nargs));
+          try {
+            if (auto nargs = this->tmpmb.get_size(); nargs != 1) {
+              throw thexception(std::format("expect exactly one argument for 'require', got {}", nargs));
+            }
+            if (const char * version = *(this->tmpmb.get_buffer());
+                parse_version(version, true) > parse_version(THVERSION)) {
+              throw thexception(std::format("Need at least Therion {}, got {}", version, THVERSION));
+            }
           }
-          if (const char * version = *(this->tmpmb.get_buffer());
-              parse_version(version, true) > parse_version(THVERSION)) {
-            throw thexception(std::format("Need at least Therion {}, got {}", version, THVERSION));
+          catch (const std::exception& e) {
+            if (!thcheck_mode)
+              throw;
+            // the rest may use syntax unknown to this version
+            therror(thobjectsrc(this->get_cif_name(), this->get_cif_line_number()), e.what());
           }
           continue;
 

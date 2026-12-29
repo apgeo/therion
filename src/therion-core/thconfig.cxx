@@ -414,6 +414,42 @@ static const thstok thtt_sketchwarp[] = {
 
 
 
+// Check mode: commands allowed in the configuration file besides thtt_cfg.
+static const thstok thtt_cfg_cmds[] = {
+  {"comment", TT_COMMENT_CMD},
+  {"layout", TT_LAYOUT_CMD},
+  {"lookup", TT_LOOKUP_CMD},
+  {NULL, TT_UNKNOWN_CMD},
+};
+
+
+// Check mode: commands of all input files.
+static const thstok thtt_cfg_input[] = {
+  {"encoding", 1},
+  {"input", 2},
+  {"require", 3},
+  {NULL, 0},
+};
+
+
+// Check mode: the command which was probably meant by an unknown one, or NULL.
+static const char * thconfig_similar_command(const char * word)
+{
+  if (thcheck_is_keyword(word))
+    return NULL;
+  for (const thstok * table : {thtt_cfg, thtt_cfg_cmds, thtt_cfg_input})
+    if (const char * cmd = thcheck_similar(word, table); cmd != NULL)
+      return cmd;
+  return NULL;
+}
+
+
+bool thconfig_is_command(const std::string & word)
+{
+  return (thmatch_token(word, thtt_cfg) != TT_UNKNOWN_CFG) || (thmatch_token(word, thtt_cfg_cmds) != TT_UNKNOWN_CMD);
+}
+
+
 void thconfig::load() 
 {
   thmbuffer valuemb;
@@ -428,6 +464,12 @@ void thconfig::load()
     this->cfg_file.set_file_name(this->fname.c_str());
     this->cfg_file.print_if_opened(thconfig_pifo, &fstarted);
     this->cfg_file.reset();
+    // check mode: state after an error
+    bool unknown_cmd = false;  // the last command is unknown
+    bool skip_unknown = false;  // unknown commands are probably a part of a wrong one
+    bool after_wrong_line = false;  // the current line was a wrong line of the previous command
+    // in check mode reading goes on after an error
+    for (bool finished = false; !finished; )
     try {
       const char * cfgln = this->cfg_file.read_line();
       while(cfgln != NULL) {
@@ -624,28 +666,54 @@ void thconfig::load()
             break;
   
           default:
+            if (skip_unknown && (thmatch_token(this->cfg_file.get_cmd(),thtt_commands) == TT_UNKNOWN_CMD)) {
+              if (strncmp(this->cfg_file.get_cmd(), "end", 3) == 0)
+                skip_unknown = false;
+              thcheck_follow_on();
+              thcheck_error(thobjectsrc(this->cfg_file.get_cif_name(), this->cfg_file.get_cif_line_number()),
+                std::format("unknown configuration command -- {}", this->cfg_file.get_cmd()));
+              cfgln = this->cfg_file.read_line();
+              continue;
+            }
 	          // skusi povolene databazove prikazy
             switch (thmatch_token(this->cfg_file.get_cmd(),thtt_commands)) {
             
               case TT_LAYOUT_CMD:
               case TT_COMMENT_CMD:
               case TT_LOOKUP_CMD:
+                skip_unknown = false;
                 this->load_dbcommand(&valuemb);
                 break;
 
               default:
+                unknown_cmd = true;
                 throw thexception(std::format("unknown configuration command -- {}", this->cfg_file.get_cmd()));
                 
 	          }
         }
+        if (sv != TT_UNKNOWN_CFG)
+          skip_unknown = after_wrong_line;
+        after_wrong_line = this->cfg_file.is_repeated();
         cfgln = this->cfg_file.read_line(); 
       }
+      finished = true;
       if (source_mode) {
+        thcheck_names_lost(THCHECK_ANY);
         throw thexception("endsource expected");
       }
     }
     catch (const std::exception& e) {
-      throw thexception(thobjectsrc(this->cfg_file.get_cif_name(), this->cfg_file.get_cif_line_number()), e);
+      thcheck_error(thobjectsrc(this->cfg_file.get_cif_name(), this->cfg_file.get_cif_line_number()), e);
+      if (thmatch_token(this->cfg_file.get_cmd(),thtt_cfg) == TT_SOURCE)
+        thcheck_names_lost(THCHECK_ANY);
+      if (unknown_cmd) {
+        if (const char * cmd = thconfig_similar_command(this->cfg_file.get_cmd()); cmd != NULL)
+          this->cfg_file.repeat_line(cmd);
+        else
+          skip_unknown = true;
+        unknown_cmd = false;
+      }
+      this->cfg_file.cmd_sensitivity_on();
     }
   }
   
@@ -669,12 +737,14 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
   // kazdy riadok prida do prikazov na ulozenie
 
   thcmd_option_desc optd;  // option descriptor
-  char * ln, * opt;
+  char * ln = NULL, * opt;
   char ** opts;
   const char * endlnopt = NULL;
   int ai, ait, ant;
   thobjectsrc osrc;
   bool inside_cmd = false;
+  bool skip_body = false;  // check mode: the body of the command is not read
+  int body_errors = 0;  // check mode: wrong lines one after another
   
   try {
 
@@ -694,6 +764,12 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
       dynamic_cast<thlayout*>(objptr.get())->m_pconfig = this;
     }
 
+    const auto report = [&](const std::exception& e) {
+      const thobjectsrc src(this->cfg_file.get_cif_name(), this->cfg_file.get_cif_line_number());
+      objptr->has_error = true;
+      thcheck_error(src, thexception(src, e));
+    };
+
     thencode(&this->bf1, this->cfg_file.get_line(), this->cfg_file.get_cif_encoding());  
     this->cfg_dblines.append(this->bf1.c_str());  
 
@@ -702,35 +778,64 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
     // first, let's parse arguments
     ant = valmb->get_size();
     opts = valmb->get_buffer();
-    if (ant < objptr->get_cmd_nargs())
-      throw thexception(std::format("not enough command arguments -- must be {}",
+    if (ant < objptr->get_cmd_nargs()) {
+      const thexception e(std::format("not enough command arguments -- must be {}",
         objptr->get_cmd_nargs()));
+      if (!thcheck_mode)
+        throw e;
+      report(e);
+      skip_body = true;
+      ant = 0;
+    }
     optd.nargs = 1;
 
     // set obligatory arguments
-    for (ai = 0; ai < objptr->get_cmd_nargs(); ai++, opts++) {
+    for (ai = 0; (ai < objptr->get_cmd_nargs()) && !skip_body; ai++, opts++) try {
       optd.id = ai + 1;
       objptr->set(optd, opts, this->cfg_file.get_cif_encoding(),
         thdatareader_get_opos(false,false));
+    } catch (const std::exception& e) {
+      if (!thcheck_mode)
+        throw;
+      report(e);
     }
 
     // set options
     ait = ai;
+    bool option_lost = false;  // check mode: values of an unknown option may follow
     while (ait < ant) {
-      optd = objptr->get_cmd_option_desc(*opts + 1);
+      const bool is_option = (**opts == '-');
+      // nothing follows an empty argument if it is the last one
+      optd = objptr->get_cmd_option_desc(thcheck_mode && (**opts == 0) && (ait + 1 == ant) ? "" : *opts + 1);
       if (optd.id == TT_DATAOBJECT_UNKNOWN) {
         optd.id = ++ai;
         optd.nargs = 1;
+        option_lost = option_lost && !is_option;
       }
       else {
-        if ((ait + optd.nargs) >= ant)
-          throw thexception(std::format("not enough option arguments -- {} -- must be {}", *opts, optd.nargs));
+        option_lost = false;
+        if ((ait + optd.nargs) >= ant) {
+          const thexception e(std::format("not enough option arguments -- {} -- must be {}", *opts, optd.nargs));
+          if (!thcheck_mode)
+            throw e;
+          report(e);
+          break;
+        }
         opts++;
         ait++;
       }
  
-      objptr->set(optd, opts, this->cfg_file.get_cif_encoding(),
-        thdatareader_get_opos(false,false));
+      try {
+        objptr->set(optd, opts, this->cfg_file.get_cif_encoding(),
+          thdatareader_get_opos(false,false));
+      } catch (const std::exception& e) {
+        if (!thcheck_mode)
+          throw;
+        if (option_lost)
+          thcheck_follow_on();
+        option_lost = (optd.id == ai);
+        report(e);
+      }
       opts += optd.nargs;
       ait += optd.nargs;
     }       
@@ -742,7 +847,7 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
       inside_cmd = true;
       this->cfg_file.cmd_sensitivity_off();
   
-      while (inside_cmd) {
+      while (inside_cmd) try {
       
         if ((ln = this->cfg_file.read_line()) == NULL)
           throw thexception(thobjectsrc(this->cfg_file.get_cif_name(), this->cfg_file.get_cif_line_number()), std::format("{} is missing",endlnopt));
@@ -759,6 +864,16 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
           this->cfg_file.cmd_sensitivity_on();
           continue;   
         }
+        if (skip_body) {
+          if ((strncmp(this->bf1.c_str(), "end", 3) == 0) && thcheck_similar(this->bf1, endlnopt))
+            this->cfg_file.repeat_line(endlnopt);
+          else if (thconfig_is_command(this->bf1) && (objptr->get_cmd_option_desc(this->bf1.c_str()).id == TT_DATAOBJECT_UNKNOWN)) {
+            inside_cmd = false;
+            this->cfg_file.cmd_sensitivity_on();
+            this->cfg_file.repeat_line();
+          }
+          continue;
+        }
   
         // let's parse if an option line
         optd = objptr->get_cmd_option_desc(this->bf1.c_str());
@@ -771,6 +886,7 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
           objptr->set(optd, this->mbf1.get_buffer(), 
             this->cfg_file.get_cif_encoding(),
             thdatareader_get_opos(inside_cmd,false));
+          body_errors = 0;
           continue;
         }
         
@@ -782,11 +898,28 @@ void thconfig::load_dbcommand(thmbuffer * valmb) {
         if (*opt == '!') opt++;
         objptr->set(optd, & opt, this->cfg_file.get_cif_encoding(),
           thdatareader_get_opos(inside_cmd,false));
-      }  
+        body_errors = 0;
+      }
+      catch (const std::exception& e) {
+        if ((!thcheck_mode) || (ln == NULL))
+          throw;
+        if ((strncmp(this->bf1.c_str(), "end", 3) == 0) && thcheck_similar(this->bf1, endlnopt))
+          this->cfg_file.repeat_line(endlnopt);
+        else if ((optd.id == 0) && thconfig_is_command(this->bf1)) {
+          // the end of the command is missing
+          inside_cmd = false;
+          this->cfg_file.cmd_sensitivity_on();
+          this->cfg_file.repeat_line();
+        }
+        else if (++body_errors > thcheck_max_body_errors)
+          thcheck_follow_on();
+        report(e);
+      }
     }
     
     // vlozi objekt do databazy
-    dbptr->insert(std::move(objptr));
+    if (!skip_body)
+      dbptr->insert(std::move(objptr));
   }
     
   // put everything into try block and throw exception, if error
