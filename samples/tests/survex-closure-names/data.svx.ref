@@ -1,0 +1,27 @@
+*units declination clino compass degrees
+*units tape depth counter northing easting altitude metres
+*infer plumbs off
+*infer equates off
+*case preserve
+*set names _-/+'~
+*equate	cave.A/3	cave.upper.1
+*data	normal	from	to	tape	compass	clino
+	cave.Ent	cave.A1	5.000000	10.000000	-5.000000
+	cave.A1	cave.a1	5.000000	20.000000	-5.000000
+	cave.a1	cave.2_b~4	5.000000	80.000000	3.000000
+	cave.2_b~4	cave.x-y	6.000000	170.000000	0.000000
+	cave.x-y	cave.3'	5.000000	270.000000	5.000000
+	cave.3'	cave.4+	5.000000	280.000000	5.000000
+	cave.4+	cave.Ent	3.500000	40.000000	6.000000
+*flags not duplicate not surface splay
+	cave.A1	cave.splay~8	2.000000	100.000000	0.000000
+	cave.a1	cave.splay~9	3.000000	10.000000	0.000000
+*flags not duplicate not surface not splay
+	cave.a_1~10	cave.A1	3.000000	0.000000	0.000000
+	cave.A/3	cave.a_1~10	4.000000	90.000000	0.000000
+*fix	cave.Ent	1000.000000	2000.000000	100.000000
+	cave.upper.1	cave.upper.2	10.000000	0.000000	0.000000
+	cave.upper.2	cave.upper.03	10.000000	90.000000	0.000000
+	cave.upper.03	cave.upper.4	10.000000	180.000000	0.000000
+	cave.upper.4	cave.upper.1	10.100000	270.000000	1.000000
+	cave.upper.4	cave.upper.2	14.000000	315.000000	0.000000

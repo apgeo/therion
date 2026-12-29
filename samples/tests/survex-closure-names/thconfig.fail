@@ -1,0 +1,9 @@
+# The station is fixed twice, which Survex refuses. Therion uses its own loop
+# closure then and says so in the log.
+source data.th
+source
+  centreline
+    fix Ent@cave 1000 2000 105
+  endcentreline
+endsource
+export database -o fail.sql

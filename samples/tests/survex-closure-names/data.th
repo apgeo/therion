@@ -1,0 +1,28 @@
+survey cave
+  centreline
+    fix Ent 1000 2000 100
+    data normal from to length compass clino
+    Ent A1 5 10 -5
+    A1 a1 5 20 -5
+    a1 2.b 5 80 3
+    2.b x-y 6 170 0
+    x-y 3' 5 270 5
+    3' 4+ 5 280 5
+    4+ Ent 3.5 40 6
+    A1 - 2 100 0
+    a1 . 3 10 0
+    a,1 A1 3 0 0
+    A/3 a,1 4 90 0
+  endcentreline
+  survey upper
+    centreline
+      data normal from to length compass clino
+      1 2 10 0 0
+      2 03 10 90 0
+      03 4 10 180 0
+      4 1 10.1 270 1
+      4 2 14 315 0
+    endcentreline
+  endsurvey
+  equate A/3 1@upper
+endsurvey

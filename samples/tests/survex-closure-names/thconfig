@@ -1,0 +1,4 @@
+# Loop closure by Survex: stations have their names in the input of cavern.
+# Names that Survex does not allow and names of splays are replaced.
+source data.th
+export database -o database.sql
