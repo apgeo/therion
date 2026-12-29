@@ -853,6 +853,7 @@ void converted_data::print_pdf(std::ofstream & F, std::string name) const {
 
 void converted_data::clear() {
   MP.clear();
+  links.clear();
   fonts.clear();
 }
 
@@ -1160,6 +1161,19 @@ void parse_eps(std::string fname, std::string cname, double dx, double dy,
           prev_alpha = thbuffer[0];
         }
         cancel_transp = false;
+        thbuffer.clear();
+      }
+      else if (tok == "THlink") {
+        if (thbuffer.size() >= 5) {
+          const auto arg = thbuffer.end() - 5;
+          linkrecord link;
+          link.id = std::stoul(arg[0]);
+          link.llx = std::stod(arg[1]) + dx;
+          link.lly = std::stod(arg[2]) + dy;
+          link.urx = std::stod(arg[3]) + dx;
+          link.ury = std::stod(arg[4]) + dy;
+          data.links.push_back(link);
+        }
         thbuffer.clear();
       }
       else if (tok == "setdash") {

@@ -57,6 +57,7 @@ enum {
   TT_POINT_SCRAP = 3012,
   TT_POINT_DIST = 3013,
   TT_POINT_EXPLORED = 3014,
+  TT_POINT_LINK = 3015,
 };
 
 
@@ -69,6 +70,7 @@ static const thstok thtt_point_opt[] = {
   {"dist", TT_POINT_DIST},
   {"explored", TT_POINT_EXPLORED},
   {"from", TT_POINT_FROM},
+  {"link", TT_POINT_LINK},
   {"name", TT_POINT_STATION},
   {"orient", TT_POINT_ORIENT},
   {"orientation", TT_POINT_ORIENT},
@@ -489,6 +491,8 @@ class thpoint : public th2ddataobject {
 
   std::variant<std::monostate, std::string, thdate, thscrap*> data; ///< Point data.
 
+  std::string link; ///< Web or e-mail address opened by the symbol in PDF.
+
   thdb2dpt * point;  ///< Point coordinates.
 
   class thdb2dcp * cpoint; ///< Control point.
@@ -507,6 +511,8 @@ class thpoint : public th2ddataobject {
   void parse_from(const char * estr);  ///< Parse station extend.
 
   void parse_text(const char * ss);  ///< Parse point text.
+
+  void parse_link(const char * ss);  ///< Parse point link.
 
   void parse_explored(const char * ss);  ///< Parse explored length.
 

@@ -745,6 +745,50 @@ std::string thdecode_sql(std::string_view src)
   return result;
 }
 
+std::string thparse_link(std::string_view src)
+{
+  // anything else (javascript:, file:, relative path, ...) is refused, as the
+  // address ends up as an active element in a document opened by other people
+  constexpr size_t max_length = 2048;
+  const auto invalid = [src](std::string_view reason) {
+    return thexception(std::format("invalid link, {} -- {}", reason, src));
+  };
+
+  const auto colon = src.find(':');
+  const std::string_view scheme = src.substr(0, colon);
+  const std::string_view rest = (colon == std::string_view::npos) ? std::string_view{} : src.substr(colon + 1);
+  const icase_equal same;
+  if (same(scheme, "http") || same(scheme, "https")) {
+    if (!rest.starts_with("//") || (rest.find_first_of("/?#:@", 2) == 2) || (rest.length() == 2))
+      throw invalid("missing host name");
+  } else if (same(scheme, "mailto")) {
+    if (rest.empty())
+      throw invalid("missing e-mail address");
+  } else {
+    throw invalid("http://, https:// or mailto: address expected");
+  }
+
+  const auto is_hex = [src](size_t i) {
+    return (i < src.length()) && (std::string_view("0123456789ABCDEFabcdef").find(src[i]) != std::string_view::npos);
+  };
+  std::string result;
+  result.reserve(src.length());
+  for (size_t i = 0; i < src.length(); i++) {
+    const auto c = static_cast<unsigned char>(src[i]);
+    if ((c <= 32) || (c == 127))
+      throw invalid("spaces and control characters are not allowed");
+    if ((c > 127) || (std::string_view("\"<>\\^`{|}").find(src[i]) != std::string_view::npos) ||
+        ((c == '%') && !(is_hex(i + 1) && is_hex(i + 2))))
+      result += std::format("%{:02X}", c);
+    else
+      result += src[i];
+  }
+  if (result.length() > max_length)
+    throw thexception(std::format("link too long -- {} characters, maximum is {}", result.length(), max_length));
+
+  return result;
+}
+
 std::string thdecode_arg(std::string_view src)
 {
   // just return the input unchanged if there are no whitespace characters

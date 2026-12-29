@@ -315,6 +315,14 @@ std::string thdecode_sql(std::string_view src);
 std::string thdecode_mp(std::string_view src);
 
 /**
+ * @brief Check a web or e-mail address used as a link target.
+ * @param src Address with a http, https or mailto scheme.
+ * @return Address with characters not allowed in URIs percent-encoded (printable ASCII only).
+ * @throws thexception if the address can't be used.
+ */
+std::string thparse_link(std::string_view src);
+
+/**
  * Decode into argument string.
  */
 std::string thdecode_arg(std::string_view src);

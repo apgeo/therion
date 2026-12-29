@@ -1002,6 +1002,10 @@ void thexpmap::export_th2(class thdb2dprj * prj)
                     break;
                 }
               }
+              if (!pt->link.empty()) {
+                fprintf(pltf, " -link ");
+                fprint_quoted_string(pltf, pt->link.c_str());
+              }
               if (auto date = pt->get_date()) {
                 fprintf(pltf, " -value %s", date->get_str(TT_DATE_FMT_THERION));
               }
@@ -1388,6 +1392,7 @@ void thexpmap::export_pdf(thdb2dxm * maps, thdb2dprj * prj) {
   plf = fopen(thtmp.get_file_name("data.pl"),"w");
 
   SCRAPLIST.clear();     
+  LINKLIST.clear();
   
   mpf = fopen(thtmp.get_file_name("data.mp"),"w");     
 

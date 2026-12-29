@@ -1,0 +1,23 @@
+encoding  utf-8
+
+source data.th
+
+# Both PDF files contain clickable links (point option -link), in the atlas
+# also on symbols and labels crossing the page border.
+
+layout l
+  scale 1 200
+  map-header 0 0 off
+endlayout
+
+layout a
+  copy l
+  size 4 4 cm
+  overlap 0.5 cm
+  page-setup 21 29.7 19 27.7 1 1 cm
+endlayout
+
+select m@test
+
+export map -layout l -o map.pdf
+export atlas -layout a -o atlas.pdf

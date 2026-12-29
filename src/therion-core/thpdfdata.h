@@ -29,6 +29,7 @@
 #include <list>
 #include <map>
 #include <set>
+#include <vector>
 #include "thepsparse.h"
 
 enum class shading_mode {off, quick};  // add precise
@@ -149,5 +150,7 @@ extern std::map<std::string,gradient> GRADIENTS;
 
 
 extern std::list<surfpictrecord> SURFPICTLIST;
+
+extern std::vector<std::string> LINKLIST;  // addresses, referenced by converted_data::links
 
 #endif

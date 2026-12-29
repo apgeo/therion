@@ -169,8 +169,14 @@ struct MP_data {
   void print_pdf(std::ofstream & F) const;
 };
 
+struct linkrecord {   // clickable rectangle
+  size_t id = 0;      // index in LINKLIST
+  double llx = 0.0, lly = 0.0, urx = 0.0, ury = 0.0;  // absolute position
+};
+
 struct converted_data {
   MP_data MP;
+  std::vector<linkrecord> links;
   std::set<std::string> fonts, patterns, gradients;
   bool transparency = false;
 //  double hsize, vsize;
@@ -210,6 +216,7 @@ struct gradient {
 };
 
 int thconvert_eps();
+std::string str2pdfhex(std::string s);
 void parse_eps(std::string fname, std::string cname, double dx, double dy, 
                double & c1, double & c2, double & c3, double & c4, 
                converted_data & data, int mode, color=color());

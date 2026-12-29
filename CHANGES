@@ -1,5 +1,8 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * new `-link' option for points: a web or e-mail address opened by clicking
+   on the symbol or label in PDF maps and atlases [#693]
 
 --------------------------------------------------------------------------------
 

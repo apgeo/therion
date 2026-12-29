@@ -183,6 +183,14 @@
   \pdfstartlink attr {/Border [0 0 0]} goto name {#5}%
   \box\xxx\pdfendlink\hss}}}}}%
 
+% #1-#4 position and size, #5 address as a PDF string, #6 additional attributes
+\def\urllink#1#2#3#4#5#6{%
+  \setbox\xxx=\hbox{}\wd\xxx=#3bp\ht\xxx=#4bp%
+  \rlap{\kern#1bp\raise#2bp\hbox{%
+  \vbox to0bp{\vss\hbox to 0bp{%
+  \pdfstartlink attr {/Border [0 0 0] #6} user {/Subtype /Link /A << /S /URI /URI #5 >>}%
+  \box\xxx\pdfendlink\hss}}}}}%
+
 \def\textlink#1#2{%
   \pdfstartlink attr {/Border [0 0 0]} goto name {#2}#1\pdfendlink}%
 

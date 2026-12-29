@@ -989,6 +989,14 @@ Point is a command for drawing a point map symbol.
     date, the |symbol-hide point air-draught| command would hide both
     air-draught arrow and the corresponding label.]
   * |id <ext_keyword>| = ID of the symbol.
+  * \NEW{6.4.3}|link <address>| = web or e-mail address which opens after clicking
+    on the symbol or text in a PDF map or atlas. It has to start with |http://|,
+    |https://| or |mailto:| and can't contain spaces (use |%20| instead). The clickable area is the
+    smallest upright rectangle around the symbol; its appearance isn't changed.
+    The option is kept in |th2| export and ignored by all other output formats.
+
+    You cannot specify this option for the following symbols: dimensions,
+    extra, map-connection, section.
 
     {\it Type-specific options:}\Nobreak
 

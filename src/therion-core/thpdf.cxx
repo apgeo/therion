@@ -548,6 +548,29 @@ void print_preview(int up,std::ofstream& PAGEDEF,double HSHIFT,double VSHIFT,
 
 
 
+// clickable links; these can't be a part of the XObjects with the scraps,
+// so they are placed directly on the page
+void print_links(std::ofstream& F, const std::map< int,std::set<std::string> >& scraps,
+                 double HSHIFT, double VSHIFT, const std::string& attr = "") {
+  if (LINKLIST.empty()) return;
+  for (const auto& level: scraps) {
+    for (const auto& K: SCRAPLIST) {
+      if (level.second.count(K.name) == 0) continue;
+      for (const auto* fig: {&K.Fc, &K.Ec, &K.Xc}) {
+        for (const auto& link: fig->links) {
+          const double x1 = std::max(link.llx - HSHIFT, 0.0), x2 = std::min(link.urx - HSHIFT, HS);
+          const double y1 = std::max(link.lly - VSHIFT, 0.0), y2 = std::min(link.ury - VSHIFT, VS);
+          if (x1 >= x2 || y1 >= y2 || link.id >= LINKLIST.size()) continue;
+          // the hexadecimal form of the address is safe both in TeX and in PDF
+          F << std::format("\\urllink{{{}}}{{{}}}{{{}}}{{{}}}{{{}}}{{{}}}%\n",
+                           thdouble(x1,prec_xy), thdouble(y1,prec_xy), thdouble(x2-x1,prec_xy), thdouble(y2-y1,prec_xy),
+                           str2pdfhex(LINKLIST[link.id]), attr);
+        }
+      }
+    }
+  }
+}
+
 void compose_page(std::list<sheetrecord>::iterator sheet_it, std::ofstream& PAGE) {
   std::map<int,layerrecord>::iterator lay_it = LAYERHASH.find(sheet_it->layer);
   if (lay_it == LAYERHASH.end()) therror ("This can't happen!");
@@ -583,7 +606,10 @@ void compose_page(std::list<sheetrecord>::iterator sheet_it, std::ofstream& PAGE
           "}{" << std::format("{}",thdouble(lhx,prec_xy)) << "}{" << lw << "}{" << u2str(sheet_it->jumpN)<< "}%\n";
   if (sheet_it->jumpS) PAGE << "\\flatlink{" << lw << "}{0}{" << std::format("{}",thdouble(lhx,prec_xy)) <<
           "}{" << lw << "}{" << u2str(sheet_it->jumpS) << "}%\n";
-  
+
+  print_links(PAGE, sheet_it->scraps,
+              LAYOUT.hsize * sheet_it->namex + LAYOUT.hoffset - LAYOUT.overlap,
+              LAYOUT.vsize * sheet_it->namey + LAYOUT.voffset - LAYOUT.overlap);
 
   //PAGE.precision(6);
   PAGE << "\\hfil}\\ht\\mapbox=" << std::format("{}",thdouble(VS,prec_matrix)) << "bp%\n";
@@ -1732,6 +1758,13 @@ R"(\pdfcompresslevel=9%
       }
       PAGEDEF << "\\PL{Q}%\n";
     }
+
+    for (const auto& layer: LAYERHASH) {
+      if (layer.second.Z == 0)
+        print_links(PAGEDEF, layer.second.scraps, MINX, MINY,
+                    LAYOUT.OCG ? "/OC \\the\\oc" + u2str(layer.first) + "\\space 0 R" : "");
+    }
+
 ////    PAGEDEF << "\\setbox\\xxx=\\hbox to " << HS << "bp{";      // map legend
 ////    PAGEDEF << "\\maplayout\\hfill}\\ht\\xxx=" << VS << "bp\\dp\\xxx=0bp\n";
 ////    PAGEDEF << "\\immediate\\pdfxform\\xxx\\PB{0}{0}{\\pdflastxform}%\n";

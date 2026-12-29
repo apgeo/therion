@@ -39,6 +39,7 @@
 #include "therion.h"
 #include "thdataleg.h"
 #include "thparse.h"
+#include "thpdfdata.h"
 
 #include <cstring>
 #include <format>
@@ -160,6 +161,10 @@ void thpoint::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long
     case TT_POINT_TEXT:
       thencode(&(this->db->buff_enc), *args, argenc);
       this->parse_text(this->db->buff_enc.c_str());
+      break;
+
+    case TT_POINT_LINK:
+      this->parse_link(thencode(*args, argenc).c_str());
       break;
 
     case TT_POINT_EXPLORED:
@@ -395,6 +400,10 @@ bool thpoint::export_mp(class thexpmapmpxs * out)
   double xrr = (thisnan(this->orient) ? out->rr : 0.0);
 
   if (this->scale_numeric < out->layout->min_symbol_scale) return(false);
+
+  const bool export_link = (out->file != NULL) && !this->link.empty();
+  if (export_link)
+    fprintf(out->file, "thlink_begin;\n");
 
   switch(this->type) {
 
@@ -968,6 +977,12 @@ bool thpoint::export_mp(class thexpmapmpxs * out)
     }
   }
 
+  if (export_link) {
+    // MetaPost gets only the position in LINKLIST, never the address
+    fprintf(out->file, "thlink_end(\"%s\");\n", std::to_string(LINKLIST.size()).c_str());
+    LINKLIST.push_back(this->link);
+  }
+
   if (station_attr != NULL) {
     station_attr->export_mp_object_end(out->file, station_attr_id);
   }
@@ -1002,6 +1017,19 @@ void thpoint::parse_text(const char * ss) {
     this->data = std::string(ss);
   else
     this->data = std::monostate();
+}
+
+
+void thpoint::parse_link(const char * ss) {
+  switch (this->type) {
+    // types without a symbol of their own in the map
+    case TT_POINT_TYPE_DIMENSIONS:
+    case TT_POINT_TYPE_EXTRA:
+    case TT_POINT_TYPE_MAP_CONNECTION:
+    case TT_POINT_TYPE_SECTION:
+      throw thexception(std::format("-link not valid with type {}", thmatch_string(this->type,thtt_point_types)));
+  }
+  this->link = (strlen(ss) > 0) ? thparse_link(ss) : std::string();
 }
 
 

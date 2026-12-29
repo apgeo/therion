@@ -29,6 +29,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "thpdfdata.h"
 #include "thlangdata.h"
@@ -41,6 +42,8 @@ std::set<int> MAP_PREVIEW_UP, MAP_PREVIEW_DOWN;
 layout LAYOUT;
 
 std::list<surfpictrecord> SURFPICTLIST;
+
+std::vector<std::string> LINKLIST;
 
 scraprecord::scraprecord() {
   S1=0.0; S2=0.0;

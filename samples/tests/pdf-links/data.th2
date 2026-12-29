@@ -1,0 +1,34 @@
+encoding  utf-8
+
+scrap s1 -scale [0 0 100 0 0 0 10 0 m]
+
+point 0 0 station -name 1 -link https://example.com/station
+
+point 100 0 station -name 2
+
+line wall -close on
+  -20 -40
+  120 -40
+  120 60
+  -20 60
+  -20 -40
+endline
+
+point 0 40 label -text "description" -align right \
+  -link "https://example.com/cave?id=1&lang=en#top"
+
+# special characters of MetaPost, TeX and PDF
+point 0 20 label -text "equipment" -align right \
+  -link "https://example.com/a"";end;/)>>\input{x}%$^^M#_~"
+
+point 60 40 label -text "e-mail" -align right -orient 45 \
+  -link "mailto:nobody@example.com?subject=Hello%20world"
+
+# accented characters are percent-encoded
+point 100 40 stalactite -link https://example.com/krápník
+
+point 20 -20 clay -link https://example.com/clay
+
+point 60 -20 label -text "no link"
+
+endscrap

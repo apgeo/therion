@@ -1058,6 +1058,39 @@ def withradialshading (expr p, ca, cb) =
                   "THgradient") withoutcolor
 enddef;
 
+% clickable links: everything drawn between thlink_begin and thlink_end is one link;
+% its bounding box and number are passed to therion in the PostScript output
+
+numeric thlink_first;
+
+% `length' and `within' look inside of a picture which consists of just one
+% clipped or bounded component (e.g. a label); an additional component avoids this
+vardef thlink_picture =
+  save p; picture p;
+  p := currentpicture;
+  addto p doublepath origin;
+  p
+enddef;
+
+def thlink_begin =
+  thlink_first := length thlink_picture;
+enddef;
+
+vardef thlink_end (expr num) =
+  save i, n, p, q; picture p, q;
+  p := thlink_picture; q := nullpicture;
+  i := 0; n := length p;
+  for o within p:
+    i := i + 1;
+    if (i >= thlink_first) and (i < n): addto q also o; fi
+  endfor
+  if length q > 0:
+    special num & " " &
+      decimal xpart llcorner q & " " & decimal ypart llcorner q & " " &
+      decimal xpart urcorner q & " " & decimal ypart urcorner q & " THlink";
+  fi
+enddef;
+
 % compatibility macros for old-style transparency definitions:
 
 def def_transparent_rgb (suffix name)(expr r, g, b) =

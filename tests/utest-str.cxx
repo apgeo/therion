@@ -10,6 +10,7 @@
 #include "thparse.h"
 #include "thcsdata.h"
 #include "thsvg.h"
+#include "thexception.h"
 
 using namespace std::string_literals;
 
@@ -136,6 +137,35 @@ TEST_CASE("thdecode_mp")
     CHECK(thdecode_mp("say \"hello\"") == "say \"&dtto&\"hello\"&dtto&\"");
     CHECK(thdecode_mp("caf\xC3\xA9") == "caf\xC3\xA9");
     CHECK(thdecode_mp("caf\xC3\xA9\t\"x\"\nend") == "caf\xC3\xA9 \"&dtto&\"x\"&dtto&\" end");
+}
+
+TEST_CASE("thparse_link")
+{
+    // accepted unchanged
+    for (const auto* url : {"http://a", "https://example.com/a/b.html?x=1&y=(2)#z", "HTTPS://example.com:8080/%20",
+                            "https://example.com/~me/$1,000;v='a'*[b]", "mailto:me@example.com"})
+        CHECK(thparse_link(url) == url);
+
+    // characters not allowed in URIs
+    CHECK(thparse_link("https://example.com/caf\xC3\xA9") == "https://example.com/caf%C3%A9");
+    CHECK(thparse_link("https://example.com/\"<>\\^`{|}") == "https://example.com/%22%3C%3E%5C%5E%60%7B%7C%7D");
+    CHECK(thparse_link("https://example.com/100%") == "https://example.com/100%25");
+    CHECK(thparse_link("https://example.com/%4g%41") == "https://example.com/%254g%41");
+    CHECK(thparse_link("https://example.com/\xFF\x80") == "https://example.com/%FF%80");
+
+    // refused
+    for (const auto* url : {"", ":", "www.example.com", "//example.com", "javascript:alert(1)", "file:///etc/passwd",
+                            "data:text/html,x", " https://example.com", "ftp://example.com", "http", "http:", "http:a",
+                            "https:/a", "https://", "https:///a", "https://?a", "https://#a", "https://:80", "https://@a", "mailto:",
+                            "https://example.com/a b", "https://example.com/a\tb", "https://example.com/a\nb",
+                            "https://example.com/\x7F", "java\nscript:alert(1)"})
+        CHECK_THROWS_AS(thparse_link(url), thexception);
+
+    // length limit
+    const auto prefix = "https://example.com/"s;
+    CHECK(thparse_link(prefix + std::string(2048 - prefix.length(), 'a')).length() == 2048);
+    CHECK_THROWS_AS(thparse_link(prefix + std::string(2049 - prefix.length(), 'a')), thexception);
+    CHECK_THROWS_AS(thparse_link(prefix + std::string(700, '"')), thexception);
 }
 
 TEST_CASE("thdecode_arg")
