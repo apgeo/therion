@@ -15,3 +15,7 @@ function(therion_add_warning_test NAME PASS FAIL)
         PASS_REGULAR_EXPRESSION "${PASS}"
         FAIL_REGULAR_EXPRESSION "${FAIL};error --;CMake Error;AddressSanitizer;runtime error:")
 endfunction()
+
+therion_add_warning_test(lines
+    "\\[10\\] -- line with less than two points ignored \\(and 2 more, see the log file\\).*all 3 warnings:.*\\[10\\].*\\[12\\].*\\[20\\]"
+    "lines.th2 \\[(6|22)\\]")

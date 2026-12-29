@@ -55,6 +55,7 @@
 #include <numbers>
 #include <cstring>
 #include <format>
+#include <vector>
 
 static void print_double(const double dbl)
 {
@@ -454,11 +455,16 @@ void thdb2d::process_references()
   thtext_inline = true;
 #endif
 
+  thline * lineptr;
+  std::vector<std::string> short_lines;
   thdb_object_list_type::iterator obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {
     switch ((*obi)->get_class_id()) {
       case TT_LINE_CMD:
-        dynamic_cast<thline*>(obi->get())->preprocess();
+        lineptr = dynamic_cast<thline*>(obi->get());
+        lineptr->preprocess();
+        if (lineptr->first_point == lineptr->last_point)
+          short_lines.push_back(std::format("{} -- line with less than two points ignored", lineptr->throw_source()));
         break;
       case TT_LAYOUT_CMD:
         dynamic_cast<thlayout*>(obi->get())->process_copy();
@@ -466,6 +472,8 @@ void thdb2d::process_references()
     }
     obi++;
   }
+
+  thwarning_list(short_lines);
   
   obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {

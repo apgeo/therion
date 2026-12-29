@@ -1,0 +1,4 @@
+source survey.th
+source lines.th2
+
+export map -projection plan -output lines-out.th2
