@@ -38,8 +38,10 @@
 #include <cmath>
 #include "thdatabase.h"
 #include "thparse.h"
+#include "thsurvey.h"
 #include "therion.h"
 
+#include <algorithm>
 #include <format>
 #include <string.h>
 
@@ -50,6 +52,7 @@ thlookup::thlookup()
   this->m_ascending = true;
   this->m_intervals = false;
   this->m_autoIntervals = false;
+  this->m_autoSurveyItems = false;
   this->m_title = "";
   this->m_depth_altitude = 0;
 }
@@ -377,6 +380,25 @@ void thlookup::color_scrap(thscrap * s) {
         }
       }
       break;
+    case TT_LAYOUT_CCRIT_SURVEY:
+      {
+        for(tli = this->m_table.begin(); tli != this->m_table.end(); tli++) {
+          if ((tli->m_ref == NULL) && (strlen(tli->m_valueString) == 0))
+            clr = tli->m_color;
+        }
+        // the row of the closest survey containing the scrap wins
+        bool found = false;
+        for(thsurvey * srv = s->fsptr; (srv != NULL) && !found; srv = srv->fsptr) {
+          for(tli = this->m_table.begin(); tli != this->m_table.end(); tli++) {
+            if ((tli->m_ref != NULL) && (tli->m_ref->id == srv->id)) {
+              clr = tli->m_color;
+              found = true;
+              break;
+            }
+          }
+        }
+      }
+      break;
     default:
       {
         thmapstat ms;
@@ -519,6 +541,41 @@ void thlookup::add_auto_item(class thdataobject * o, thlayout_color c) {
 }
 
 
+void thlookup::add_auto_survey_items(const std::vector<thsurvey*> & surveys) {
+  // chains of surveys from the top level down, without the unnamed root survey
+  std::vector<std::vector<thsurvey*>> paths;
+  for(thsurvey * srv : surveys) {
+    std::vector<thsurvey*> path;
+    for(; (srv != NULL) && (srv->fsptr != NULL); srv = srv->fsptr)
+      path.push_back(srv);
+    if (path.empty()) continue;
+    std::reverse(path.begin(), path.end());
+    paths.push_back(path);
+  }
+  if (paths.empty()) return;
+
+  // number of levels shared by all of them
+  size_t common = paths.front().size();
+  for(const auto & path : paths) {
+    size_t i = 0;
+    while ((i < common) && (i < path.size()) && (path[i] == paths.front()[i])) i++;
+    common = i;
+  }
+
+  // one row per group, in the order the surveys are defined
+  std::vector<thsurvey*> groups;
+  for(const auto & path : paths)
+    groups.push_back(path.size() > common ? path[common] : path.back());
+  std::sort(groups.begin(), groups.end(),
+    [](const thsurvey * a, const thsurvey * b) {return a->id < b->id;});
+  groups.erase(std::unique(groups.begin(), groups.end()), groups.end());
+
+  for(thsurvey * srv : groups)
+    this->add_auto_item(srv, srv->selected_color);
+  this->m_autoSurveyItems = true;
+}
+
+
 void thlookup::scan_map(class thmap * m) {
   this->m_autoStat.scanmap(m);
   this->m_autoStat.addstat(&(m->stat));
@@ -570,6 +627,32 @@ void thlookup::auto_generate_items() {
 
 #define tmp_alpha 0.75
 
+// one of 16 distinct colors for lookups of named objects
+static thlayout_color thlookup_category_color(int n) {
+  thlayout_color clr;
+  switch (n % 16) {
+    case 0:  clr = thlayout_color(1.0, 0.5, 0.5); break;
+    case 1:  clr = thlayout_color(0.5, 1.0, 0.5); break;
+    case 2:  clr = thlayout_color(0.5, 0.5, 1.0); break;
+    case 3:  clr = thlayout_color(1.0, 1.0, 0.0); break;
+    case 4:  clr = thlayout_color(0.0, 1.0, 1.0); break;
+    case 5:  clr = thlayout_color(1.0, 0.0, 1.0); break;
+    case 6:  clr = thlayout_color(0.75, 1.0, 1.0); break;
+    case 7:  clr = thlayout_color(1.0, 0.75, 1.0); break;
+    case 8:  clr = thlayout_color(1.0, 1.0, 0.75); break;
+    case 9:  clr = thlayout_color(0.25, 0.75, 1.0); break;
+    case 10: clr = thlayout_color(0.25, 1.0, 0.75); break;
+    case 11: clr = thlayout_color(1.0, 0.75, 0.25); break;
+    case 12: clr = thlayout_color(0.75, 1.0, 0.25); break;
+    case 13: clr = thlayout_color(0.75, 0.25, 1.0); break;
+    case 14: clr = thlayout_color(1.0, 0.25, 0.75); break;
+    default: clr = thlayout_color(0.5, 0.25, 0.75); break;
+  }
+  clr.alpha_correct(tmp_alpha);
+  clr.defined = 1;
+  return clr;
+}
+
 void thlookup::postprocess() {
   double prevDbl;
   prevDbl = thnan;
@@ -610,6 +693,17 @@ void thlookup::postprocess() {
   }
 
 
+  // surveys have no order to interpolate between: rows without a color get
+  // one of the distinct colors
+  if (this->m_type == TT_LAYOUT_CCRIT_SURVEY) {
+    int n = 0;
+    for(tli = this->m_table.begin(); tli != this->m_table.end(); tli++, n++) {
+      if (!tli->m_color.is_defined())
+        tli->m_color = thlookup_category_color(n);
+    }
+  }
+
+
   // doplni farby, ak ich nemame na zaklade value, poctu
   thlookup_table_list::iterator lvalid = this->m_table.end(), nvalid = this->m_table.end();
   double lvalidp(0.0), nvalidp(0.0), cp, totalp, ratio;
@@ -630,26 +724,7 @@ void thlookup::postprocess() {
         if ((this->m_type == TT_LAYOUT_CCRIT_SCRAP) || (this->m_type == TT_LAYOUT_CCRIT_MAP)) {
           cnt = 0;
           for(nvalid = this->m_table.begin(); nvalid != this->m_table.end(); nvalid++) {
-							switch (cnt % 16) {
-								case 0:  nvalid->m_color = thlayout_color(1.0, 0.5, 0.5); break;
-								case 1:  nvalid->m_color = thlayout_color(0.5, 1.0, 0.5); break;
-								case 2:  nvalid->m_color = thlayout_color(0.5, 0.5, 1.0); break;
-								case 3:  nvalid->m_color = thlayout_color(1.0, 1.0, 0.0); break;
-								case 4:  nvalid->m_color = thlayout_color(0.0, 1.0, 1.0); break;
-								case 5:  nvalid->m_color = thlayout_color(1.0, 0.0, 1.0); break;
-								case 6:  nvalid->m_color = thlayout_color(0.75, 1.0, 1.0); break;
-								case 7:  nvalid->m_color = thlayout_color(1.0, 0.75, 1.0); break;
-								case 8:  nvalid->m_color = thlayout_color(1.0, 1.0, 0.75); break;
-								case 9:  nvalid->m_color = thlayout_color(0.25, 0.75, 1.0); break;
-								case 10: nvalid->m_color = thlayout_color(0.25, 1.0, 0.75); break;
-								case 11: nvalid->m_color = thlayout_color(1.0, 0.75, 0.25); break;
-								case 12: nvalid->m_color = thlayout_color(0.75, 1.0, 0.25); break;
-                case 13: nvalid->m_color = thlayout_color(0.75, 0.25, 1.0); break;
-                case 14: nvalid->m_color = thlayout_color(1.0, 0.25, 0.75); break;
-                default: nvalid->m_color = thlayout_color(0.5, 0.25, 0.75); break;
-							}
-            nvalid->m_color.alpha_correct(tmp_alpha);
-            nvalid->m_color.defined = 1;
+            nvalid->m_color = thlookup_category_color(cnt);
 
             cnt++;
           }

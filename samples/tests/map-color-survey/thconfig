@@ -1,0 +1,27 @@
+source data.th
+
+# No rows: the surveys are chosen from the scraps of each exported map, so the
+# plan and the extended elevation below get different legends.
+lookup survey -title "Parts of the cave"
+endlookup
+
+lookup survey:named
+  side.upper.cave [100 70 0] "side passage"
+  upper.cave
+  - [80 80 80] "everything else"
+endlookup
+
+layout auto
+  color map-fg survey
+  color-legend on
+  symbol-hide group centerline
+endlayout
+
+layout named
+  copy auto
+  color map-fg survey:named
+endlayout
+
+export map -fmt xhtml -layout auto -o map.html
+export map -fmt xhtml -layout auto -proj extended -o extended.html
+export map -fmt xhtml -layout named -o named.html

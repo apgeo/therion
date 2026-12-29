@@ -36,8 +36,10 @@
 #include "thinfnan.h"
 #include <list>
 #include <string>
+#include <vector>
 
 class thscrap;
+class thsurvey;
 
 /**
  * lookup command options tokens.
@@ -93,6 +95,7 @@ class thlookup : public thdataobject {
 
   int m_type;
   bool m_intervals, m_ascending, m_autoIntervals;
+  bool m_autoSurveyItems; ///< Survey rows were generated from the exported scraps.
   thlookup_table_list m_table;
   const char * m_title;
   thmapstat m_autoStat;
@@ -201,6 +204,14 @@ class thlookup : public thdataobject {
    */
 
   virtual void add_auto_item(class thdataobject * o, thlayout_color c);
+
+  /**
+   * Generate rows of a survey lookup from the surveys of the exported scraps
+   * (one entry per scrap). Scraps are grouped at the first survey level where
+   * their surveys differ.
+   */
+
+  virtual void add_auto_survey_items(const std::vector<thsurvey*> & surveys);
 
   /**
    * Process scrap statistics.

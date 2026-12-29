@@ -466,6 +466,8 @@ static const thstok thtt_layout_ccrit[] = {
   {"maps", TT_LAYOUT_CCRIT_MAP},
   {"scrap", TT_LAYOUT_CCRIT_SCRAP},
   {"scraps", TT_LAYOUT_CCRIT_SCRAP},
+  {"survey", TT_LAYOUT_CCRIT_SURVEY},
+  {"surveys", TT_LAYOUT_CCRIT_SURVEY},
   {"topo-date", TT_LAYOUT_CCRIT_TOPODATE},
   {NULL, TT_LAYOUT_CCRIT_UNKNOWN}
 };

@@ -1,5 +1,10 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * maps can be coloured by survey: `color map-fg survey' in a layout, with an
+   automatic colour legend, and `lookup survey' to choose surveys, colours and
+   legend texts
+
 
 --------------------------------------------------------------------------------
 

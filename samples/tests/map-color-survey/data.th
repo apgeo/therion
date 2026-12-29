@@ -1,0 +1,114 @@
+encoding utf-8
+
+survey cave -title "Test cave"
+
+  centreline
+    fix 1 0 0 100
+    data cartesian from to easting northing altitude
+    1 2 10 0 -1
+  endcentreline
+
+  scrap main -scale [0 0 1 0 0 0 1 0 m]
+    point 0 0 station -name 1
+    point 10 0 station -name 2
+    line wall -close on
+      0 -2
+      10 -2
+      10 2
+      0 2
+      0 -2
+    endline
+  endscrap
+
+  survey upper -title "Upper series"
+
+    centreline
+      data cartesian from to easting northing altitude
+      1 2 10 0 -1
+    endcentreline
+
+    scrap s1 -scale [0 0 1 0 0 0 1 0 m]
+      point 10 0 station -name 1
+      point 20 0 station -name 2
+      line wall -close on
+        10 -2
+        20 -2
+        20 2
+        10 2
+        10 -2
+      endline
+    endscrap
+
+    scrap s1x -projection extended -scale [0 0 1 0 0 0 1 0 m]
+      point 10 -1 station -name 1
+      point 20 -2 station -name 2
+      line wall -close on
+        10 -3
+        20 -4
+        20 0
+        10 1
+        10 -3
+      endline
+    endscrap
+
+    survey side
+
+      centreline
+        data cartesian from to easting northing altitude
+        1 2 10 0 -1
+      endcentreline
+
+      scrap s2 -scale [0 0 1 0 0 0 1 0 m]
+        point 20 0 station -name 1
+        point 30 0 station -name 2
+        line wall -close on
+          20 -2
+          30 -2
+          30 2
+          20 2
+          20 -2
+        endline
+      endscrap
+
+      scrap s2x -projection extended -scale [0 0 1 0 0 0 1 0 m]
+        point 20 -2 station -name 1
+        point 30 -3 station -name 2
+        line wall -close on
+          20 -4
+          30 -5
+          30 -1
+          20 0
+          20 -4
+        endline
+      endscrap
+
+    endsurvey
+    equate 2 1@side
+
+  endsurvey
+
+  survey lower
+
+    centreline
+      data cartesian from to easting northing altitude
+      1 2 10 0 -1
+    endcentreline
+
+    scrap s3 -scale [0 0 1 0 0 0 1 0 m]
+      point 30 0 station -name 1
+      point 40 0 station -name 2
+      line wall -close on
+        30 -2
+        40 -2
+        40 2
+        30 2
+        30 -2
+      endline
+    endscrap
+
+  endsurvey
+
+  equate 2 1@upper
+  equate 2@side.upper 1@lower
+
+endsurvey

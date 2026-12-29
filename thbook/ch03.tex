@@ -506,7 +506,7 @@ endlayout|
     If set to |all|, all symbols from the current symbol set are displayed.
     (M, A; default: |off|)
   * |colo[u]r-legend <smooth/discrete/off/on>| = set type of map-fg colours legend
-    when map-fg is set to altitude, scrap or map. For compatibility reasons,
+    when map-fg is set to altitude, scrap, map or survey. For compatibility reasons,
     |on| is equivalent to |smooth|. (M, A; default: |smooth| if applicable)
   * |legend-columns <number>| = adjusts the number of legend columns
     (M, A; default: |2|)
@@ -555,8 +555,28 @@ endlayout|
     depending on the printer.]
     RGB colours can be specified in hexadecimal format (e.g. ffeeaa).
 
-    For |map-fg|, you can use |altitude|, |scrap| or |map| as colours.
-    In this case the map is coloured according to altitude, scraps or maps.
+    For |map-fg|, you can use |altitude|, |scrap|, |map| or \NEW{6.4.3}|survey| as colours.
+    In this case the map is coloured according to altitude, scraps, maps or surveys.
+
+    A scrap belongs to the survey in which it is defined, regardless of the surveys
+    of the stations it refers to. With |map-fg survey|, each sub-survey of the
+    survey shared by all the scraps of the map gets its own colour, together with
+    everything nested in it; scraps defined directly in the shared survey get one
+    more colour. So if all the scraps are in the passage surveys of one cave, each
+    passage survey has its colour. The legend shows survey titles, or names of
+    surveys without a title. The shared survey, and so the level which is coloured,
+    depends on the scraps in the exported map: selecting only one sub-survey colours
+    its sub-surveys separately, and the colour of a survey can differ between two
+    exports. There are 16 automatic colours, which repeat if there are more surveys.
+
+    A colour set for such a survey by the |select| command replaces the automatic
+    one. Note that |select| passes the colour of a survey on to its sub-surveys, so a
+    colour set for the shared survey is used for all of them.
+
+    Scraps defined outside any survey are not considered. They keep the default
+    colour and have no legend item, so a map with only such scraps is not coloured
+    at all. Use a |lookup| of type |survey| to choose other survey levels, or to
+    colour scraps outside surveys by its |-| row.
 
     For |map-bg|, you can use |transparent| to omit page background
     completely.
@@ -619,7 +639,7 @@ endlookup|
 \endsyntax
 
 \arguments
-  * |<type>| = May be |altitude|, |explo-date|, |topo-date|, |map| or |scrap|.
+  * |<type>| = May be |altitude|, |explo-date|, |topo-date|, |map|, |scrap| or |survey|.
 
   * |<index>| = the index is a user defined string that allows to distinguish
         different lookup maps for the same |type|.
@@ -634,6 +654,22 @@ endlookup|
 
   * |[text in legend]| = some optional text to show in the legend.
 \endarguments
+
+\NEW{6.4.3} With type |survey|, |<parameter>| is a full survey name, written as in
+the |select| command (e.g.~|upper.cave|), or |-| for all the other scraps. A row
+applies also to the surveys nested in the given one; if more rows apply to a scrap,
+the one with the closest survey is used. Rows without a colour get one of the
+default distinct colours. A |lookup| with no rows keeps the automatic choice of
+surveys and can be used to set the legend title.
+
+\example Colouring by survey.
+
+\ \ \ \ \ |lookup survey -title "Parts of the cave"
+      upper.cave [100 70 0] "upper series"
+      lower.cave
+      - [80 80 80] "other passages"
+    endlookup|
+\endexample
 
 \example Banded altitudes. It should generate red-blue scale with desired values.
 
