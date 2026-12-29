@@ -1,0 +1,41 @@
+encoding utf-8
+
+scrap s1 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  point 0 0 station -name 1@test
+  point 0 100 station -name 2@test
+  line wall -id w1
+    -10 0
+    -10 100
+  endline
+  point 50 50 section -scrap s5
+endscrap
+
+# placed by a join
+scrap s2 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  line wall -id w2
+    -10 100
+    -10 200
+  endline
+endscrap
+join w1:end w2:0
+
+scrap s3 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  line wall
+    20 100
+    20 200
+  endline
+endscrap
+
+# nothing to place
+scrap s4 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+endscrap
+
+# cross section
+scrap s5 -projection none -scale [0 0 100 0 0 0 10 0 m]
+  line wall
+    0 0
+    10 10
+    20 0
+    0 0
+  endline
+endscrap

@@ -30,3 +30,9 @@ endif()
 therion_add_warning_test(extra
     "\\[15\\] -- extra point ignored, station not in the scrap -- 3@test \\(and 3 more, see the log file\\).*all 4 warnings:.*\\[16\\] -- extra point ignored, no -dist[^\n]* -- 1@test.*\\[17\\] -- extra point ignored, it lies on[^\n]* -- 1@test.*\\[21\\] -- extra point ignored, no station"
     "extra.th2 \\[[7-9]\\]")
+
+if (MPOST_EXECUTABLE)
+    therion_add_warning_test(scraps
+        "scraps.th2 \\[22\\] -- scrap without stations, placed at its drawing coordinates -- s3"
+        "-- s[1245][\r\n]")
+endif()

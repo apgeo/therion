@@ -7,6 +7,8 @@ therion:
    latter do not make MetaPost fail any more
  * warn about extra points that have no effect on the scrap (station not in the
    scrap, no distance known, on top of the station)
+ * warn about scraps without stations and joins in maps, they are placed at
+   their drawing coordinates [#300]
 
 --------------------------------------------------------------------------------
 

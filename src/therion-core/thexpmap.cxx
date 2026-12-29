@@ -1606,6 +1606,10 @@ if (ENC_NEW.NFSS==0) {
                   shx = out.mx * out.ms;
                   shy = out.my * out.ms;
                   if (!export_outlines_only) {
+                    if (!cs->exported && !cs->centerline_io && (cs->fcpp == NULL) && (cs->cs == TTCS_LOCAL) &&
+                        !thisnan(cs->lxmin) && !this->db->db1d.station_vec.empty())
+                      thwarning(std::format("{} -- scrap without stations, placed at its drawing coordinates -- {}",
+                        cs->throw_source(), thobjectname_print_full_name(cs->name, cs->fsptr)));
                     cs->exported = true;
                   }
                 } 

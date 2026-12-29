@@ -1,0 +1,4 @@
+source survey.th
+source scraps.th2
+
+export map -projection plan -output scraps.svg
