@@ -26,3 +26,7 @@ if (MPOST_EXECUTABLE)
         "\\[18\\] -- area without border ignored \\(and 1 more, see the log file\\).*all 2 warnings:.*\\[18\\].*\\[21\\]"
         "areas.th2 \\[14\\]")
 endif()
+
+therion_add_warning_test(extra
+    "\\[15\\] -- extra point ignored, station not in the scrap -- 3@test \\(and 3 more, see the log file\\).*all 4 warnings:.*\\[16\\] -- extra point ignored, no -dist[^\n]* -- 1@test.*\\[17\\] -- extra point ignored, it lies on[^\n]* -- 1@test.*\\[21\\] -- extra point ignored, no station"
+    "extra.th2 \\[[7-9]\\]")

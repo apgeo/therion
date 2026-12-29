@@ -2336,6 +2336,27 @@ void thdb2d::pp_shift_points(thdb2dprj * prj)
 
 
 
+// tell why an extra point has no effect on the morphing of its scrap, empty if it has
+static std::string thdb2d_check_extra_point(thscrap * scrap, thpoint * extra)
+{
+  if (extra->from_name.id == 0)
+    return "no station in the scrap";
+  const auto uid = thdb.db1d.station_vec[extra->from_name.id - 1].uid;
+  thdb2dcp * cp = scrap->fcpp;
+  while ((cp != NULL) && ((cp->st == NULL) || (cp->st->uid != uid)))
+    cp = cp->nextcp;
+  // without -from it is the nearest station of the scrap
+  const auto station = (extra->from_name.name != NULL) ? extra->from_name.print_full_name()
+    : (cp != NULL) ? thobjectname_print_full_name(cp->st->name, cp->st->survey) : "";
+  if (cp == NULL)
+    return std::format("station not in the scrap -- {}", station);
+  if (thisnan(extra->xsize))
+    return std::format("no -dist given and no passage dimensions at station -- {}", station);
+  if ((cp->pt->xt == extra->point->xt) && (cp->pt->yt == extra->point->yt))
+    return std::format("it lies on its station -- {}", station);
+  return "";
+}
+
 void thdb2d::pp_morph_points(thdb2dprj * prj)
 {
   // initialize morphing function
@@ -2343,6 +2364,7 @@ void thdb2d::pp_morph_points(thdb2dprj * prj)
   thdb2dcp * cp;
   th2ddataobject * pobj;
   thpoint * pointp;
+  std::vector<std::string> ignored;
   while (pscrap != NULL) {
     cp = pscrap->fcpp;
     while (cp != NULL) {
@@ -2355,6 +2377,8 @@ void thdb2d::pp_morph_points(thdb2dprj * prj)
         pointp = dynamic_cast<thpoint*>(pobj);
         if (pointp->type == TT_POINT_TYPE_EXTRA) {
           pointp->check_extra();
+          if (const auto reason = thdb2d_check_extra_point(pscrap, pointp); !reason.empty())
+            ignored.push_back(std::format("{} -- extra point ignored, {}", pointp->throw_source(), reason));
           if ((pointp->from_name.id > 0) && (!thisnan(pointp->xsize))) {
             pscrap->morph.insert_zoom_point(
               thvec2(pointp->point->xt, pointp->point->yt), 
@@ -2369,6 +2393,7 @@ void thdb2d::pp_morph_points(thdb2dprj * prj)
     pscrap->morph.init();
     pscrap = pscrap->proj_next_scrap;
   }
+  thwarning_list(ignored);
   
   // prejde bod za bodom a spocita ich suradnice
   thvec2 it;

@@ -5,6 +5,8 @@ therion:
    they were skipped silently
  * warn about areas without border lines or without any border points; the
    latter do not make MetaPost fail any more
+ * warn about extra points that have no effect on the scrap (station not in the
+   scrap, no distance known, on top of the station)
 
 --------------------------------------------------------------------------------
 
