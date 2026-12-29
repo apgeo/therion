@@ -1,5 +1,10 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * the log file lists places worth checking after the scrap distortions:
+   stations that may be misplaced, scraps that may be mirrored, extra points
+   close to their station and the points between which the distortion is
+   maximal, all with their source file and line
 
 --------------------------------------------------------------------------------
 

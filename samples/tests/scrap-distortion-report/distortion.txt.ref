@@ -1,0 +1,14 @@
+################## places of scrap distortions #################
+ PROJECTION: plan
+     MISFIT     OTHERS  STATION THAT MAY BE MISPLACED
+     5.00 m     0.00 m  4@cave (drawing.th2 [8]) in wrong-station@cave
+     MISFIT   MIRRORED  SCRAP THAT MAY BE MIRRORED
+     7.85 m     0.31 m  mirrored@cave (drawing.th2 [45])
+      DRAWN   DISTANCE  EXTRA POINT CLOSE TO STATION
+     0.10 m     2.00 m  point extra (drawing.th2 [27]) from 2@cave in extra-point@cave
+ MAXIMAL  BETWEEN
+  93.44%  point station (drawing.th2 [24]) - point extra (drawing.th2 [27]) near 2@cave in extra-point@cave
+  71.28%  point station (drawing.th2 [8]) - point station (drawing.th2 [9]) near 4@cave - 5@cave in wrong-station@cave
+  27.32%  point station (drawing.th2 [46]) - point station (drawing.th2 [47]) near 1@cave - 2@cave in mirrored@cave
+  23.90%  point station (drawing.th2 [39]) - point station (drawing.th2 [40]) near 1@cave - 2@cave in three-stations@cave
+  14.79%  point station (drawing.th2 [56]) - point station (drawing.th2 [57]) near 2@cave - 3@cave in inaccurate@cave

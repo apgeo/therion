@@ -1,0 +1,10 @@
+# Copy the tested part of the log file, LOG, to the file REPORT.
+file(READ "${LOG}" TEXT)
+string(FIND "${TEXT}" "################## places of scrap distortions" START)
+string(FIND "${TEXT}" "############### end of places of scrap distortions" END)
+if (START EQUAL -1 OR END EQUAL -1)
+    message(FATAL_ERROR "no places of scrap distortions in ${LOG}")
+endif()
+math(EXPR LENGTH "${END} - ${START}")
+string(SUBSTRING "${TEXT}" ${START} ${LENGTH} TEXT)
+file(WRITE "${REPORT}" "${TEXT}")

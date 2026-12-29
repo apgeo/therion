@@ -1,0 +1,59 @@
+encoding utf-8
+
+# station 4 belongs to 220 170
+scrap wrong-station -projection plan -scale [0 0 100 0 0 0 10 0 m]
+point 0 100 station -name 1
+point 100 100 station -name 2
+point 100 170 station -name 3
+point 220 120 station -name 4
+point 220 100 station -name 5
+point 300 100 station -name 6
+line wall
+  0 110
+  100 110
+  90 180
+  230 185
+  230 110
+  300 110
+endline
+endscrap
+
+# the first extra point almost touches its station
+scrap extra-point -projection plan -scale [0 0 100 0 0 0 10 0 m]
+point 0 100 station -name 1
+point 100 100 station -name 2
+point 100 170 station -name 3
+point 220 170 station -name 4
+point 101 100 extra -from 2 -dist 2
+point 220 190 extra -from 4 -dist 2
+line wall
+  0 110
+  100 110
+  90 180
+  220 190
+endline
+endscrap
+
+# one of three stations is wrong, but the drawing does not tell which one
+scrap three-stations -projection plan -scale [0 0 100 0 0 0 10 0 m]
+point 0 100 station -name 1
+point 100 100 station -name 2
+point 100 220 station -name 3
+endscrap
+
+# drawn from below
+scrap mirrored -projection plan -scale [0 0 100 0 0 0 10 0 m]
+point 0 100 station -name 1
+point 100 100 station -name 2
+point 100 30 station -name 3
+point 220 30 station -name 4
+point 226 104 station -name 5
+endscrap
+
+# inaccurate, but without a mistake
+scrap inaccurate -projection plan -scale [0 0 100 0 0 0 10 0 m]
+point 0 105 station -name 1
+point 100 90 station -name 2
+point 95 175 station -name 3
+point 226 165 station -name 4
+endscrap

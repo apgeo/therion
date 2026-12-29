@@ -35,6 +35,7 @@
 #include "thpoint.h"
 #include "thline.h"
 #include "thscrap.h"
+#include "thscrapfit.h"
 #include "thsurvey.h"
 #include "thlogfile.h"
 #include <math.h>
@@ -1100,6 +1101,128 @@ void thdb2d::process_scrap_references(thscrap * sptr)
   }
 }
 
+// Name of a station for the log.
+static std::string log_station_name(const thdb1ds * st)
+{
+  return thobjectname_print_full_name(st->name, st->survey, -1);
+}
+
+
+// Type and source of the point or line of the scrap to which the given point belongs.
+static std::string log_point_owner(const thscrap * ps, const thdb2dpt * pt)
+{
+  for (const th2ddataobject * so = ps->fs2doptr; so != NULL; so = so->nscrapoptr) {
+    if (const auto * pp = dynamic_cast<const thpoint*>(so)) {
+      if (pp->point == pt)
+        return std::format("point {} ({})", thmatch_string(pp->type, thtt_point_types), pp->throw_source());
+    } else if (const auto * ln = dynamic_cast<const thline*>(so)) {
+      for (const thdb2dlp * lp = ln->first_point; lp != NULL; lp = lp->nextlp)
+        if ((lp->point == pt) || (lp->cp1 == pt) || (lp->cp2 == pt))
+          return std::format("line {} ({})", thmatch_string(ln->type, thtt_line_types), ln->throw_source());
+    }
+  }
+  return "unknown object";
+}
+
+
+static std::string log_distance(double dist)
+{
+  return std::format("{} {}", thdeflocale.format_length(dist, 2), thdeflocale.format_length_units());
+}
+
+
+// Where to look for mistakes in the scraps, which are sorted by maximal distortion.
+static void log_distortion_places(const std::vector<thscrap*> & ss, const thdb2dprj * prj)
+{
+  struct misfit_line {
+    double misfit;
+    std::string text;
+  };
+  std::vector<misfit_line> stations, mirrored;
+  std::string extras, pairs;
+
+  for (thscrap * ps : ss) {
+    const std::string scrap_name = std::format("{}@{}", ps->name, ps->fsptr->full_name);
+
+    // Control points without a station come from the adjustment of lines.
+    std::vector<const thdb2dcp*> cps;
+    std::vector<thscrapfit_station> positions;
+    for (const thdb2dcp * cp = ps->fcpp; cp != NULL; cp = cp->nextcp) {
+      if ((cp->st != NULL) && (cp->point != NULL)) {
+        cps.push_back(cp);
+        positions.push_back({thvec2(cp->pt->dbgx0, cp->pt->dbgy0), thvec2(cp->tx, cp->ty)});
+      }
+    }
+    if (const auto hint = thscrapfit_check(positions)) {
+      std::string text = std::format(" {:>10} {:>10}  ", log_distance(hint->misfit), log_distance(hint->others));
+      if (hint->mirrored) {
+        mirrored.push_back({hint->misfit, std::format("{}{} ({})\n", text, scrap_name, ps->throw_source())});
+      } else {
+        const thdb2dcp * cp = cps[hint->index];
+        stations.push_back({hint->misfit, std::format("{}{} ({}) in {}\n", text,
+          log_station_name(cp->st), cp->point->throw_source(), scrap_name)});
+      }
+    }
+
+    // Everything around the station is stretched as much as the extra point.
+    for (const th2ddataobject * so = ps->fs2doptr; so != NULL; so = so->nscrapoptr) {
+      const auto * pp = dynamic_cast<const thpoint*>(so);
+      if ((pp == NULL) || (pp->type != TT_POINT_TYPE_EXTRA) || (pp->from_name.id == 0) || thisnan(pp->xsize))
+        continue;
+      const unsigned long uid = thdb.db1d.station_vec[pp->from_name.id - 1].uid;
+      const auto cpi = std::find_if(cps.begin(), cps.end(), [uid](const thdb2dcp * cp){ return cp->st->uid == uid; });
+      if (cpi == cps.end())
+        continue;
+      const thdb2dpt * stpt = (*cpi)->pt;
+      const double drawn = std::hypot(pp->point->dbgx0 - stpt->dbgx0, pp->point->dbgy0 - stpt->dbgy0);
+      if (drawn * 5.0 < pp->xsize)
+        extras += std::format(" {:>10} {:>10}  point extra ({}) from {} in {}\n", log_distance(drawn),
+          log_distance(pp->xsize), pp->throw_source(), log_station_name((*cpi)->st), scrap_name);
+    }
+
+    // not if it would be printed as 0.00%
+    if ((ps->maxdistp1 != NULL) && (ps->maxdist >= 0.005)) {
+      pairs += std::format(" {:6.2f}%  {} - {}", ps->maxdist,
+        log_point_owner(ps, ps->maxdistp1), log_point_owner(ps, ps->maxdistp2));
+      const thdb1ds * st1 = ps->get_nearest_station(ps->maxdistp1);
+      const thdb1ds * st2 = ps->get_nearest_station(ps->maxdistp2);
+      if ((st1 != NULL) && (st2 != NULL)) {
+        pairs += std::format(" near {}", log_station_name(st1));
+        if (st2->uid != st1->uid)
+          pairs += std::format(" - {}", log_station_name(st2));
+      }
+      pairs += std::format(" in {}\n", scrap_name);
+    }
+  }
+
+  if (stations.empty() && mirrored.empty() && extras.empty() && pairs.empty())
+    return;
+
+  const auto log_misfits = [](const char * header, std::vector<misfit_line> & lines) {
+    if (lines.empty())
+      return;
+    std::stable_sort(lines.begin(), lines.end(), [](const auto & l1, const auto & l2){ return l1.misfit > l2.misfit; });
+    thlog(header);
+    for (const auto & l : lines)
+      thlog(l.text);
+  };
+  thlog("\n\n################## places of scrap distortions #################\n");
+  thlog(std::format(" PROJECTION: {}{}{}\n", thmatch_string(prj->type, thtt_2dproj),
+    strlen(prj->index) > 0 ? ":" : "", strlen(prj->index) > 0 ? prj->index : ""));
+  log_misfits("     MISFIT     OTHERS  STATION THAT MAY BE MISPLACED\n", stations);
+  log_misfits("     MISFIT   MIRRORED  SCRAP THAT MAY BE MIRRORED\n", mirrored);
+  if (!extras.empty()) {
+    thlog("      DRAWN   DISTANCE  EXTRA POINT CLOSE TO STATION\n");
+    thlog(extras);
+  }
+  if (!pairs.empty()) {
+    thlog(" MAXIMAL  BETWEEN\n");
+    thlog(pairs);
+  }
+  thlog("############### end of places of scrap distortions #############\n");
+}
+
+
 void thdb2d::log_distortions() {
   thdb2dprj * prj;
   thdb2dprj_list::iterator prjli;
@@ -1135,6 +1258,7 @@ void thdb2d::log_distortions() {
       for(i = 0; i < ns; i++)
         thlog(std::format(" {:6.2f}%  {:6.2f}%  {}@{}\n",ss[i]->avdist, ss[i]->maxdist, ss[i]->name, ss[i]->fsptr->full_name));
       thlog("################### end of scrap distortions ###################\n");
+      log_distortion_places(ss, prj);
     }
     prjli++;
   }

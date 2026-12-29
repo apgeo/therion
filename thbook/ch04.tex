@@ -24,6 +24,32 @@ the distance of points before warping and $d_a$ is the distance of points after
 warping. The maximal and average scrap distortions are calculated as a maximum
 or average of such measures applied to all pairs of points.
 
+\NEW{6.4.3}The distortions are followed by places which are worth checking if a scrap
+is distorted, with the source file and line of the drawn objects:
+
+\list
+* a station that may be misplaced or have a wrong name. |MISFIT| is the distance between
+  the station as drawn and the place where the other stations of the scrap put it, if they are
+  fitted to the survey as well as possible using shift, rotation and scale. |OTHERS|
+  is the misfit (root mean square) of the other stations. As no drawing is exact, a station is listed only if its misfit is
+  at least 1\,m and much larger than expected for the misfit of the others and the number of stations.
+  It is only a hint: the station may also be right and just drawn less accurately than the others.
+  On the other hand, a mistake may not be listed, especially in scraps with four or five stations
+  or if more stations are wrong. Scraps with fewer than four stations are not tested;
+* a scrap that may be mirrored: its |MISFIT| is at least 1\,m and drops to less than half if the scrap
+  is mirrored. In plan, the |-flip| option of |scrap| may be missing or wrong. In an extended elevation, the
+  usual reason is that the scrap is drawn in the other direction than Therion extends the centreline, which can be set by the
+  |extend| option of |centreline| (|left/right|, |start|). A scrap that turns where the centreline does not,
+  or the reverse, is not recognised;
+* extra points drawn more than five times closer to their station than their distance, which
+  is given by the |-dist| option or taken from LRUD data. Everything around the station is stretched
+  in the same proportion;
+* the two points of each scrap between which the distortion is maximal, and the stations nearest to them.
+\endlist
+
+In drawings of only a few metres mistakes are usually smaller than the limit of 1\,m, so misplaced stations and
+mirrored scraps are mostly not listed.
+
 The log file also provides information about transformations between coordinate
 systems, either user-specified pipelines or the transformations chosen by the Proj library.
 

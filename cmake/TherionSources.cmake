@@ -76,6 +76,7 @@ set(THERION_SOURCES
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscan.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscrap.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscrapen.cxx
+    ${CMAKE_SOURCE_DIR}/src/therion-core/thscrapfit.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscrapis.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscraplo.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thscraplp.cxx

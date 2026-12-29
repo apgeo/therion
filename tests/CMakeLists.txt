@@ -19,6 +19,7 @@ add_executable(utest
     utest-thobjectid.cxx
     utest-thobjectsrc.cxx
     utest-thscrapen.cxx
+    utest-thscrapfit.cxx
     utest-thsvxctrl.cxx
     utest-thscraplo.cxx
 )

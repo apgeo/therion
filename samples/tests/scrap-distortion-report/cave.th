@@ -1,0 +1,17 @@
+encoding utf-8
+
+survey cave -title "Cave with drawing mistakes"
+
+  centreline
+    data normal from to length compass clino
+    1 2 10  90 0
+    2 3  7   0 0
+    3 4 12  90 0
+    4 5  7 180 0
+    5 6  8  90 0
+  endcentreline
+
+  # all stations but one are drawn where they were measured, 10 units are 1 m
+  input drawing.th2
+
+endsurvey
