@@ -72,6 +72,7 @@
 #include "thparse.h"
 #include "img.h"
 #include <filesystem>
+#include <optional>
 
 #include <Magick++/Image.h>
 
@@ -1532,6 +1533,10 @@ if (ENC_NEW.NFSS==0) {
   }
 
    
+  std::optional<thpdfnames_collector> names;
+  if ((this->format == TT_EXPMAP_FMT_PDF) && this->layout->searchable_names)
+    names.emplace();
+
   fprintf(plf,"%%SCRAP = (\n");
   while (cmap != NULL) {
     cbm = cmap->first_bm;
@@ -1793,6 +1798,8 @@ if (ENC_NEW.NFSS==0) {
                   fprintf(plf,"\t\t S => \"%.2f %.2f\",\n\t},\n",shx,shy);
                   SCRAPITEM->S1 = shx;
                   SCRAPITEM->S2 = shy;
+                  if (names && (!export_outlines_only) && (!export_sections))
+                    SCRAPITEM->NAMES = names->get_names(cs, &out, shx, shy);
                   
                   this->export_scrap_background_mesh(cs, &out, &(*SCRAPITEM));
                   

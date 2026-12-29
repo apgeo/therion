@@ -1,5 +1,9 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * new layout option `searchable-names' to find survey stations in PDF maps
+   and atlases: invisible text with full station names and named destinations
+
 
 --------------------------------------------------------------------------------
 

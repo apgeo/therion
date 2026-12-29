@@ -69,6 +69,7 @@ set(THERION_SOURCES
     ${CMAKE_SOURCE_DIR}/src/therion-core/thpdf.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thpdfdata.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thpdfdbg.cxx
+    ${CMAKE_SOURCE_DIR}/src/therion-core/thpdfnames.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thperson.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thpic.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thpoint.cxx

@@ -30,6 +30,7 @@
 #include <map>
 #include <set>
 #include "thepsparse.h"
+#include "thpdfnames.h"
 
 enum class shading_mode {off, quick};  // add precise
 
@@ -70,6 +71,7 @@ struct scraprecord {
   std::string src_name, src_survey;
 
   std::list<surfpictrecord> SKETCHLIST;
+  std::vector<thpdfname> NAMES;      // places to be found in the PDF
   scraprecord();
 };
 
@@ -111,7 +113,8 @@ struct layout {
          northarrow, scalebar, altitudebar, langstr,
          icc_profile_cmyk, icc_profile_rgb, icc_profile_gray;
   bool  excl_pages,title_pages,page_numbering,
-        transparency,map_grid,OCG,map_header_bg,colored_text,transparent_map_bg,geospatial;
+        transparency,map_grid,OCG,map_header_bg,colored_text,transparent_map_bg,geospatial,
+        searchable_names = false;
   double hsize,vsize,overlap,
         hgridsize = 0.0, vgridsize = 0.0,
         hgridorigin, vgridorigin, gridrot = 0.0,

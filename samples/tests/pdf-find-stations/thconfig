@@ -1,0 +1,91 @@
+encoding utf-8
+
+source
+
+survey cave_1 -title "Test Cave"
+
+  survey main
+
+    centreline
+      data normal from to length compass clino
+      1 2 20 90 0
+      2 3 20 0 0
+      3 4 20 90 0
+      4 5 20 90 0
+      station 1 "Main entrance" entrance
+      station 3 "Draughty crawl" continuation
+      station 5 "Survey <it>point<br>in clay"
+    endcentreline
+
+    scrap s1 -projection plan -scale [0 0 100 0 0 0 20 0 m]
+
+      point 0 0 station -name 1
+      point 100 0 station -name 2
+      point 100 100 station -name 3
+
+      point 60 5 continuation -id q1 -text "Wet"
+      point 110 40 continuation
+      point 105 95 continuation -text "Too <tight>"
+      point 40 -10 blocks -id boulder
+
+      line wall
+        -10 10
+        90 10
+        85 110
+      endline
+
+      line wall
+        -10 -20
+        120 -20
+        115 110
+      endline
+
+    endscrap
+
+  endsurvey
+
+  survey side
+
+    centreline
+      data normal from to length compass clino
+      1 A_2 15 180 0
+      A_2 A_3 15 150 0
+      A_2 - 5 90 0
+    endcentreline
+
+  endsurvey
+
+  equate 4@main 1@side
+
+  map m1 -title "Main passage"
+    s1@main
+  endmap
+
+  map m2 -projection plan -title "Side passage"
+    side
+    main
+  endmap
+
+endsurvey
+
+endsource
+
+layout common
+  scale 1 200
+  rotate 30
+  searchable-names on
+  legend off
+endlayout
+
+layout pages
+  copy common
+  size 12 12 cm
+  overlap 1 cm
+  page-setup 17 21 15 19 1 1 cm
+endlayout
+
+select m1@cave_1
+select m2@cave_1
+
+export map -projection plan -layout common -o map.pdf
+export atlas -projection plan -layout pages -o atlas.pdf

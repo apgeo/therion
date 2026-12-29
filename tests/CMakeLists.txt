@@ -18,6 +18,7 @@ add_executable(utest
     utest-thlogfile.cxx
     utest-thobjectid.cxx
     utest-thobjectsrc.cxx
+    utest-thpdfnames.cxx
     utest-thscrapen.cxx
     utest-thsvxctrl.cxx
     utest-thscraplo.cxx

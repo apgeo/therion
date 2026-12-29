@@ -243,6 +243,9 @@ thlayout::thlayout()
   this->def_geospatial = 0;
   this->geospatial = true;
 
+  this->def_searchable_names = 0;
+  this->searchable_names = false;
+
   this->def_grid = 0;
   this->grid = TT_LAYOUT_GRID_OFF;
   
@@ -901,6 +904,14 @@ void thlayout::set(thcmd_option_desc cod, char ** args, int argenc, unsigned lon
       this->def_geospatial = 2;
       break;
 
+    case TT_LAYOUT_SEARCHABLE_NAMES:
+      sv = thmatch_token(args[0],thtt_bool);
+      if (sv == TT_UNKNOWN_BOOL)
+        throw thexception(std::format("invalid searchable-names switch -- {}",args[0]));
+      this->searchable_names = (sv == TT_TRUE);
+      this->def_searchable_names = 2;
+      break;
+
     case TT_LAYOUT_MAP_HEADER_BG:
       sv = thmatch_token(args[0],thtt_bool);
       if (sv == TT_UNKNOWN_BOOL)
@@ -1274,6 +1285,9 @@ void thlayout::self_print_library(std::ostream& out) {
 
   std::print(out, "\tplayout->def_geospatial = {};\n", this->def_geospatial);
   std::print(out, "\tplayout->geospatial = {};\n",(this->geospatial ? "true" : "false"));
+
+  std::print(out, "\tplayout->def_searchable_names = {};\n", this->def_searchable_names);
+  std::print(out, "\tplayout->searchable_names = {};\n",(this->searchable_names ? "true" : "false"));
 
   std::print(out, "\tplayout->def_map_header_bg = {};\n", this->def_map_header_bg);
   std::print(out, "\tplayout->map_header_bg = {};\n",(this->map_header_bg ? "true" : "false"));
@@ -2047,6 +2061,10 @@ void thlayout::process_copy() {
         this->geospatial = srcl->geospatial;
       endcopy
 
+      begcopy(def_searchable_names)
+        this->searchable_names = srcl->searchable_names;
+      endcopy
+
       begcopy(def_map_header_bg)
         this->map_header_bg = srcl->map_header_bg;
       endcopy
@@ -2102,6 +2120,7 @@ void thlayout::set_thpdf_layout(thdb2dprj * /*prj*/, double /*x_scale*/, double 
   LAYOUT.transparency = this->transparency;
   LAYOUT.OCG = this->layers;
   LAYOUT.geospatial = this->geospatial;
+  LAYOUT.searchable_names = this->searchable_names;
   LAYOUT.map_header_bg = this->map_header_bg;
   LAYOUT.transparent_map_bg = (this->color_map_bg.A < 1.0);
   //TODO

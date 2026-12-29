@@ -297,6 +297,7 @@ available translations, see |thlang/texts.txt| file.
     smooth-shading <off/quick>
     debug <on/all/first/second/scrap-names/station-names/off>
     geospatial <on/off>
+    searchable-names <on/off>
     doc-author <string>
     doc-keywords <string>
     doc-subject <string>
@@ -590,6 +591,27 @@ endlayout|
     Therion maps starting from version 3.10.0. Note that QGIS uses GDAL library to import PDF data.]
     and QGIS for importing and processing georeferenced data). This feature should be used
     with |layers on| setting. (M; default: |on|)
+  * \NEW{6.4.3}|searchable-names <on/off>| = when on, the full name of each survey station
+    (e.g.\ |A1@sub.cave|) in the displayed scraps and centrelines is added to the PDF as
+    invisible text, so that the search function of the PDF viewer finds it.
+    All names of equated stations are included. Station symbols and labels need not be displayed;
+    |station| points with |-visibility off|, splay shots and cross sections are ignored.
+
+    Each name is also a named destination: the link {\tt map.pdf\#nameddest\eq A1@sub.cave}
+    opens the map at the given station (in viewers which support it). If the station isn't in any survey, use |station:A1|. If the station is
+    displayed more than once, the destination is at one of the places; in an atlas, it is on the
+    first page which displays the station outside of the overlap.
+
+    Caution: anybody who has the PDF can read from it the exact names and positions of all
+    stations in the displayed scraps and centrelines, including those which aren't drawn
+    (and their real coordinates if the PDF is georeferenced). Keep this option off
+    if the map is published, but the survey data aren't.
+
+    Pdf\TeX\ runs out of memory if there are too many stations on one page (more than about 70\,000
+    with names of 50 characters or 150\,000 with names of 15 characters). In such case export
+    an atlas. Lua\TeX\ allows at most 131\,072 named destinations in the whole document,
+    so an atlas doesn't help there.
+    (M, A; default: |off|)
   * |doc-author <string>| = set document author (M, A)
   * |doc-keywords <string>| = set document keywords (M, A)
   * |doc-subject <string>| = set document subject (M, A)

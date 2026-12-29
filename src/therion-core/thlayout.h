@@ -104,6 +104,7 @@ enum {
   TT_LAYOUT_COLOR_PROFILE = 2057,
   TT_LAYOUT_SMOOTH_SHADING = 2058,
   TT_LAYOUT_GEOSPATIAL = 2059,
+  TT_LAYOUT_SEARCHABLE_NAMES = 2060,
 };
 
 
@@ -524,6 +525,7 @@ static const thstok thtt_layout_opt[] = {
   {"rotate",TT_LAYOUT_ROTATE},
   {"scale", TT_LAYOUT_SCALE},
   {"scale-bar", TT_LAYOUT_SCALE_BAR},
+  {"searchable-names", TT_LAYOUT_SEARCHABLE_NAMES},
   {"size", TT_LAYOUT_SIZE},
   {"sketches", TT_LAYOUT_SKETCHES},
   {"smooth-shading",TT_LAYOUT_SMOOTH_SHADING},
@@ -597,7 +599,7 @@ class thlayout : public thdataobject {
   thlayoutln *get_last_line() { return &lines.back(); }
   
   bool titlep, transparency, layers, geospatial, pgsnum, lock, excl_pages, page_grid,
-    map_header_bg, sketches, color_labels;
+    map_header_bg, sketches, color_labels, searchable_names;
 
   int explo_lens, topo_lens, carto_lens, copy_lens;
 		
@@ -618,7 +620,8 @@ class thlayout : public thdataobject {
     def_max_copys, def_explo_lens, def_topo_lens, def_debug, def_survey_level, def_surface,
     def_surface_opacity, def_units, def_grid_coords, def_color_labels,
     def_font_setup, def_min_symbol_scale, def_color_model, def_carto_lens, def_copy_lens,
-	def_color_profile_rgb, def_color_profile_cmyk, def_color_profile_gray, def_smooth_shading;
+	def_color_profile_rgb, def_color_profile_cmyk, def_color_profile_gray, def_smooth_shading,
+    def_searchable_names;
     
   
   /**

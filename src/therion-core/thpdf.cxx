@@ -35,6 +35,7 @@
 #include <set>
 #include <string>
 #include <climits>
+#include <algorithm>
 
 #include <cstdio>
 #include <cfloat>
@@ -94,6 +95,8 @@ bool operator == (const sheetrecord& a, const sheetrecord& b) {
 }
 
 std::list<sheetrecord> SHEET;
+
+thpdfnames PDFNAMES;
 
 
 //////////
@@ -570,6 +573,7 @@ void compose_page(std::list<sheetrecord>::iterator sheet_it, std::ofstream& PAGE
   //PAGE.precision(2);
   PAGE << "\\rlap{\\pdfrefxform\\" << tex_Sname(u2str(sheet_it->id)) << 
           "}%\n";
+  PDFNAMES.write_page(PAGE, sheet_it->id);
 
   // map hyperlinks
   int lw = 25;
@@ -1279,6 +1283,32 @@ void icc_check_file(std::string fname, std::string type) {
   if (type != std::string(buffer)) therror(std::format("Invalid ICC profile type: expected {}, got {}", type, buffer));
 }
 
+// find out on which pages the named places are
+void collect_names() {
+  PDFNAMES = {};
+  if (!LAYOUT.searchable_names) return;
+
+  const auto add_scraps = [](const std::map<int,std::set<std::string>> & levels) {
+    for (const auto & K : SCRAPLIST) {
+      if (std::any_of(levels.begin(), levels.end(), [&K](const auto & I) { return I.second.count(K.name) > 0; }))
+        for (const auto & n : K.NAMES) PDFNAMES.add_name(n);
+    }
+  };
+
+  if (mode == ATLAS) {
+    for (const auto & I : SHEET) {
+      PDFNAMES.add_page(I.id, LAYOUT.hsize * I.namex + LAYOUT.hoffset - LAYOUT.overlap,
+        LAYOUT.vsize * I.namey + LAYOUT.voffset - LAYOUT.overlap, HS, VS, LAYOUT.overlap);
+      add_scraps(I.scraps);
+    }
+  }
+  else {
+    PDFNAMES.add_page(0, MINX, MINY, HS, VS, -LAYOUT.overlap);
+    for (auto I = LAYERHASH.rbegin(); I != LAYERHASH.rend(); I++)
+      if (I->second.Z == 0) add_scraps(I->second.scraps);
+  }
+}
+
 void build_pages() {
   
   std::ofstream PAGEDEF("th_pagedef.tex");
@@ -1524,6 +1554,9 @@ R"(\pdfcompresslevel=9%
     PAGEDEF << "\\pdfvorigin=" << std::format("{}",thdouble(LAYOUT.overlap,prec_xy)) << "bp\n";
   }
   
+  collect_names();
+  PDFNAMES.write_resources(PDFRES);
+
   if (mode == ATLAS) {
     PAGEDEF << "\\newdimen\\overlap\\overlap=" << std::format("{}",thdouble(LAYOUT.overlap,prec_xy)) << "bp\n";
     for (std::list<sheetrecord>::iterator I = SHEET.begin(); 
@@ -1732,6 +1765,7 @@ R"(\pdfcompresslevel=9%
       }
       PAGEDEF << "\\PL{Q}%\n";
     }
+    PDFNAMES.write_page(PAGEDEF, 0);
 ////    PAGEDEF << "\\setbox\\xxx=\\hbox to " << HS << "bp{";      // map legend
 ////    PAGEDEF << "\\maplayout\\hfill}\\ht\\xxx=" << VS << "bp\\dp\\xxx=0bp\n";
 ////    PAGEDEF << "\\immediate\\pdfxform\\xxx\\PB{0}{0}{\\pdflastxform}%\n";
