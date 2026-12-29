@@ -83,6 +83,7 @@ set(THERION_SOURCES
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsketch.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsurface.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsurvey.cxx
+    ${CMAKE_SOURCE_DIR}/src/therion-core/thsuspect.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsvg.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsvxctrl.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thsymbolset.cxx
