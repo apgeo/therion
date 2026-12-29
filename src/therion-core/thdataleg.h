@@ -444,6 +444,8 @@ class thdataleg {
     total_sdx = {}, total_sdy = {}, total_sdz = {}, fxx = {}, txx = {};
     
   bool infer_plumbs = {}, infer_equates = {}, direction = {}, adjusted = {}, to_be_adjusted = {}, topofil = {}, plumbed = {};
+
+  bool raw_readings = {};  ///< Length, bearing and gradient are the numbers as typed: default units, no calibration.
   
  
   /**

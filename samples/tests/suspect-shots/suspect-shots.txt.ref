@@ -1,0 +1,12 @@
+######################### suspect shots ########################
+One wrong reading that would explain bad loops of the list above (loops are
+numbered in its order). Hints only: check the survey notes, no data were changed.
+loop 1 (68.95%):
+  likely:   length 82.1 -> 8.21 (10 times shorter) in shot 9@cave - 10 (cave.th [18]) gives 0.42%
+  possible: length 9.92 -> about 83.7 in shot 11@cave - 3 (cave.th [20]) gives 2.49%
+loop 2 (27.19%):
+  likely:   compass 123 -> 213 (digits swapped) in shot 1@cave - 2 (cave.th [8]) gives 0.39%
+loop 3 (17.20%):
+  possible: clino -22 -> 22 (sign) in shot 6@cave - 7 (cave.th [14]) gives 0.39%
+  possible: clino -14 -> 14 (sign) in shot 8@cave - 5 (cave.th [16]) gives 1.02%
+##################### end of suspect shots #####################

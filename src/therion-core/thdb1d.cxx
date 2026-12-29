@@ -53,6 +53,7 @@
 #include "therion.h"
 #include "thlog.h"
 #include "thparse.h"
+#include "thsuspect.h"
 #include "QuickHull.hpp"
 
 #include <cstring>
@@ -2591,6 +2592,165 @@ struct thdb1d_lpr {
 };
 
 
+/**
+ * Log the shots that would explain bad loops, if there are any. Loops are
+ * numbered in the order of the loop errors list.
+ */
+
+static void thdb1d_log_suspect_shots(thdb1d * db1d, const std::vector<thdb1d_lpr> & lpr)
+{
+  std::map<const thdataleg *, size_t> shot_ids;
+  // the shots of one centreline were measured with the same instruments
+  std::map<const thdataleg *, size_t> centrelines;
+  std::map<const thdata *, size_t> centreline_ids;
+  for (const auto & l : db1d->leg_vec)
+    centrelines[l.leg] = centreline_ids.try_emplace(l.data, centreline_ids.size()).first->second;
+  std::vector<const thdataleg *> legs;
+  std::vector<thsuspect_shot> shots;
+  std::vector<thsuspect_loop> loops(lpr.size());
+  for (size_t i = 0; i < lpr.size(); i++) {
+    const thdb1d_loop * li = lpr[i].li;
+    thsuspect_loop & lp = loops[i];
+    lp.err_dx = li->err_dx;
+    lp.err_dy = li->err_dy;
+    lp.err_dz = li->err_dz;
+    lp.open = li->open;
+    if (li->open) {
+      for (const thdb1ds * ps : {li->from, li->to}) {
+        if (!thisnan(ps->sdx))
+          lp.var_x += ps->sdx * ps->sdx;
+        if (!thisnan(ps->sdy))
+          lp.var_y += ps->sdy * ps->sdy;
+        if (!thisnan(ps->sdz))
+          lp.var_z += ps->sdz * ps->sdz;
+      }
+    }
+    for (const thdb1d_loop_leg * ll = li->first_leg; ll != NULL; ll = ll->next_leg) {
+      const thdataleg * leg = ll->leg;
+      const auto [it, is_new] = shot_ids.try_emplace(leg, shots.size());
+      if (is_new) {
+        thsuspect_shot s;
+        s.dx = leg->total_dx;
+        s.dy = leg->total_dy;
+        s.dz = leg->total_dz;
+        s.polar = (leg->data_type == TT_DATATYPE_NORMAL);
+        s.backwards = !leg->direction;
+        s.centreline = centrelines[leg];
+        s.digits = leg->raw_readings && (!leg->topofil) && thisnan(leg->backlength)
+          && thisnan(leg->backbearing) && thisnan(leg->backgradient);
+        s.length = leg->length;
+        s.bearing = leg->bearing;
+        if (thisinf(leg->gradient) == 0)
+          s.gradient = leg->gradient;
+        // a clino that reads too high lifts the far end of every shot read with it;
+        // the mean of a fore and a back reading keeps half of that at most
+        // (a back reading alone can not be told from a pair here and gets half as well)
+        if (s.polar && (!leg->plumbed) && (!thisnan(s.gradient)))
+          s.clino_share = (leg->direction ? 1.0 : -1.0) * (thisnan(leg->backgradient) ? 1.0 : 0.5);
+        shots.push_back(s);
+        legs.push_back(leg);
+      }
+      lp.shots.push_back({it->second, ll->reverse});
+      if (!leg->plumbed) {
+        lp.var_x += leg->total_sdx;
+        lp.var_y += leg->total_sdy;
+      }
+      lp.var_z += leg->total_sdz;
+    }
+  }
+
+  const thsuspect_result res = thsuspect_find(shots, loops);
+  if (res.groups.empty())
+    return;
+
+  // relative error as the list of loop errors gives it; a changed length changes the length of the loop too
+  auto rel_err = [&lpr](size_t loop, double err_length, double length_change) {
+    const double len = lpr[loop].li->src_length + length_change;
+    return std::format("{:.2f}%", len > 0.0 ? 100.0 * err_length / len : 0.0);
+  };
+  // The numbers shown are the ones Therion works with. Say so when they are
+  // not the ones in the data file.
+  auto reading_note = [](const thdataleg * leg, int kind) {
+    std::string note;
+    double back = thnan;
+    switch (kind) {
+      case THSUSPECT_LENGTH_DIV10:
+      case THSUSPECT_LENGTH_MUL10:
+      case THSUSPECT_LENGTH_DIGITS:
+      case THSUSPECT_LENGTH_VALUE:
+        back = leg->backlength;
+        break;
+      case THSUSPECT_BEARING_REVERSED:
+      case THSUSPECT_BEARING_DIGITS:
+      case THSUSPECT_BEARING_VALUE:
+        back = leg->backbearing;
+        break;
+      case THSUSPECT_GRADIENT_SIGN:
+      case THSUSPECT_GRADIENT_DIGITS:
+      case THSUSPECT_GRADIENT_VALUE:
+        back = leg->backgradient;
+        break;
+      default:
+        return note;
+    }
+    if (!leg->raw_readings)
+      note += " [converted to m, deg]";
+    // the forward value worked out of the backsight, or the mean of both
+    if (!thisnan(back))
+      note += " [backsight included]";
+    return note;
+  };
+  const size_t max_groups = 20;
+  // the strongest groups, in the order of the list of loop errors
+  std::vector<const thsuspect_group *> groups;
+  for (size_t gi = 0; (gi < res.groups.size()) && (gi < max_groups); gi++)
+    groups.push_back(&res.groups[gi]);
+  std::sort(groups.begin(), groups.end(), [](const thsuspect_group * a, const thsuspect_group * b) {
+    return a->loops < b->loops;
+  });
+  thlog("\n######################### suspect shots ########################\n");
+  thlog("One wrong reading that would explain bad loops of the list above (loops are\n");
+  thlog("numbered in its order). Hints only: check the survey notes, no data were changed.\n");
+  for (const thsuspect_group * pgrp : groups) {
+    const thsuspect_group & grp = *pgrp;
+    std::string numbers, errors;
+    for (size_t k : grp.loops) {
+      numbers += std::format(" {}", k + 1);
+      errors += std::format("{}{}", errors.empty() ? "" : " ", rel_err(k, lpr[k].li->err_length, 0.0));
+    }
+    thlog(std::format("{}{} ({}):\n", grp.loops.size() > 1 ? "loops" : "loop", numbers, errors));
+    for (size_t hi = 0; hi < grp.hints.size(); hi++) {
+      const thsuspect_hint & h = grp.hints[hi];
+      const thdataleg * leg = legs[h.shot];
+      const thdb1ds * fs = &(db1d->station_vec[leg->from.id - 1]), * ts = &(db1d->station_vec[leg->to.id - 1]);
+      std::string shot = std::format("{}@{} - {}", fs->name, fs->survey->get_full_name(), ts->name);
+      if (ts->survey->id != fs->survey->id)
+        shot += std::format("@{}", ts->survey->get_full_name());
+      shot += std::format(" ({} [{}])", leg->srcf.name != NULL ? leg->srcf.name : "", leg->srcf.line);
+      std::string after;
+      for (size_t ai = 0; ai < grp.loops.size(); ai++)
+        after += std::format(" {}", rel_err(grp.loops[ai], h.err_after[ai], h.length_change));
+      const char * label = ((hi == 0) && grp.likely) ? "likely:  " : "possible:";
+      if (h.kind == THSUSPECT_LEFT_OUT)
+        thlog(std::format("  {} shot {} does not fit, a wrong station name in it or in a shot joined to it? Without it{}\n",
+          label, shot, after));
+      else
+        thlog(std::format("  {} {}{} in shot {} gives{}\n", label, thsuspect_describe(h), reading_note(leg, h.kind), shot, after));
+    }
+    if (grp.more_shots > 0)
+      thlog(std::format("  and {} more shot{} that would explain {}\n", grp.more_shots,
+        grp.more_shots > 1 ? "s" : "", grp.loops.size() > 1 ? "them" : "it"));
+    if (grp.open)
+      thlog("  (between fixed stations: their coordinates may be wrong instead)\n");
+  }
+  if (res.groups.size() > max_groups)
+    thlog(std::format("{} more groups of loops are not listed\n", res.groups.size() - max_groups));
+  if (res.capped)
+    thlog("the search was limited to the worst loops\n");
+  thlog("##################### end of suspect shots #####################\n");
+}
+
+
 void thdb1d::print_loops() {
   thdb1d_loop_list_type::iterator lii = this->loop_list.begin();
   if (lii == this->loop_list.end())
@@ -2689,6 +2849,7 @@ void thdb1d::print_loops() {
     thlog("]\n");
   }
   thlog("##################### end of loop errors #######################\n");
+  thdb1d_log_suspect_shots(this, lpr);
 }
 
 thdb3ddata * thdb1d::get_3d_surface() {

@@ -1,0 +1,23 @@
+encoding utf-8
+# Invented cave with three loops. Three readings are wrong on purpose:
+# shot 1 - 2 should have compass 213 (digits swapped), shot 6 - 7 clino 22 (sign)
+# and shot 9 - 10 length 8.21 (decimal point).
+survey cave -title "Suspect shots test"
+  centreline
+    data normal from to length compass clino
+    1 2 7.57 123 -7
+    2 3 8.30 251 -12
+    3 4 7.61 342 -4
+    4 5 8.59 61 13
+    5 1 7.40 109 9
+    5 6 7.63 349 16
+    6 7 8.13 290 -22
+    7 8 7.76 201 -17
+    8 5 11.90 105 -14
+    3 9 7.62 232 -14
+    9 10 82.1 297 -4
+    10 11 7.59 38 10
+    11 3 9.92 120 6
+    8 12 6.46 303 5
+  endcentreline
+endsurvey

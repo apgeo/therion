@@ -125,6 +125,7 @@ void thdataleg::clear()
   this->to_be_adjusted = false;
   this->topofil = false;
   this->plumbed = false;
+  this->raw_readings = false;
 
   this->loop = NULL;
   this->traverse =  NULL;

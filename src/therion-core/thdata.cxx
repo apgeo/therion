@@ -1656,6 +1656,19 @@ void thdata_parse_station_name(thobjectname & ds, thmbuffer * sstore, char * src
 }
 
 
+/**
+ * Whether a reading is stored as it was typed: default units, no calibration.
+ */
+
+static bool thdata_raw_reading(thtfpwf & calibration, thtf & units)
+{
+  for (double value : {0.0, 1.0, 100.0})
+    if (units.transform(calibration.evaluate(value)) != value)
+      return false;
+  return true;
+}
+
+
 void thdata::insert_data_leg(int nargs, char ** args)
 {
   bool to_clear = true, ftgiven = false, ftorder = false;
@@ -1711,6 +1724,9 @@ void thdata::insert_data_leg(int nargs, char ** args)
     }
     this->cd_leg->infer_plumbs = this->dli_plumbs;
     this->cd_leg->infer_equates = this->dli_equates;
+    this->cd_leg->raw_readings = thdata_raw_reading(this->dlc_length, this->dlu_length)
+      && thdata_raw_reading(this->dlc_bearing, this->dlu_bearing)
+      && thdata_raw_reading(this->dlc_gradient, this->dlu_gradient);
     
     this->cd_leg_def = true;
     if (this->di_newline)
