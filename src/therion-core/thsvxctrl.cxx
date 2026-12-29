@@ -50,6 +50,29 @@
 #include <string>
 #include <fstream>
 
+bool thsvx_is_station_name(std::string_view name) noexcept
+{
+  if (name.empty())
+    return false;
+  for (const char c : name) {
+    const bool ok = ((c >= '0') && (c <= '9')) || ((c >= 'A') && (c <= 'Z')) || ((c >= 'a') && (c <= 'z')) ||
+      (c == '_') || (thsvx_extra_name_chars.find(c) != std::string_view::npos);
+    if (!ok)
+      return false;
+  }
+  return true;
+}
+
+
+std::string thsvx_replacement_name(std::string_view name, unsigned long id)
+{
+  std::string res;
+  for (const char c : name)
+    res += thsvx_is_station_name({&c, 1}) ? c : '_';
+  return std::format("{}~{}", res, id);
+}
+
+
 thsvxctrl::thsvxctrl()
 {
   this->pdl.clear();
@@ -237,12 +260,14 @@ void thsvxctrl::write_survey_leg(thdataleg * legp)
     this->svxf_ln++;
   }
 
+  this->surveyed_ids.insert(this->surveyed_ids.end(), {legp->from.id, legp->to.id});
+
   // now print the data
   // first stations
   if (legp->direction)
-    fprintf(this->svxf, "\t%ld\t%ld", legp->from.id, legp->to.id);
+    fprintf(this->svxf, "\t%s\t%s", this->station_name(legp->from.id), this->station_name(legp->to.id));
   else
-    fprintf(this->svxf, "\t%ld\t%ld", legp->to.id, legp->from.id);
+    fprintf(this->svxf, "\t%s\t%s", this->station_name(legp->to.id), this->station_name(legp->from.id));
 
   // then data
   switch (legp->data_type) {
@@ -296,7 +321,8 @@ void thsvxctrl::write_survey_leg(thdataleg * legp)
 void thsvxctrl::write_survey_fix(thdatafix * fixp)
 {
   if (!(thisnan(fixp->x))) {
-    fprintf(this->svxf,"*fix\t%ld\t%f\t%f\t%f",fixp->station.id,
+    this->surveyed_ids.push_back(fixp->station.id);
+    fprintf(this->svxf,"*fix\t%s\t%f\t%f\t%f",this->station_name(fixp->station.id),
       fixp->x,fixp->y,fixp->z);
     if (!(thisnan(fixp->sdx))) {
       this->last_leg = nullptr;
@@ -309,6 +335,45 @@ void thsvxctrl::write_survey_fix(thdatafix * fixp)
     this->svxf_ln++;
   }
 }
+
+const char * thsvxctrl::station_name(unsigned long id) const
+{
+  return this->station_names[id - 1].c_str();
+}
+
+
+void thsvxctrl::name_stations(class thdatabase * dbp)
+{
+  const auto & station_vec = dbp->db1d.station_vec;
+
+  this->station_names.clear();
+  this->station_ids.clear();
+  for (size_t i = 0; i < station_vec.size(); i++) {
+    const auto & st = station_vec[i];
+    const unsigned long id = (unsigned long)(i + 1);
+    std::string survey = st.survey->get_reverse_full_name();
+    // import of a .3d file can create surveys with any name
+    bool survey_ok = true;
+    for (size_t pos = 0; !survey.empty() && survey_ok && (pos != std::string::npos); ) {
+      const auto dot = survey.find('.', pos);
+      survey_ok = thsvx_is_station_name(std::string_view(survey).substr(pos, dot == std::string::npos ? dot : dot - pos));
+      pos = (dot == std::string::npos) ? dot : dot + 1;
+    }
+    // a replacement name is unique, it does not need the survey
+    if (!survey_ok)
+      survey.clear();
+    if (!survey.empty())
+      survey += ".";
+
+    std::string name = survey + st.name;
+    if (!survey_ok || (st.temps != TT_TEMPSTATION_NONE) || !thsvx_is_station_name(st.name) ||
+        (this->station_ids.count(name) > 0))
+      name = survey + thsvx_replacement_name(st.temps != TT_TEMPSTATION_NONE ? "splay" : st.name, id);
+    this->station_ids[name] = id;
+    this->station_names.push_back(name);
+  }
+}
+
 
 void thsvxctrl::process_survey_data(class thdatabase * dbp)
 {
@@ -348,7 +413,11 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
   fprintf(this->svxf,"*units tape depth counter northing easting altitude metres\n");
   fprintf(this->svxf,"*infer plumbs off\n");
   fprintf(this->svxf,"*infer equates off\n");
-  this->svxf_ln += 4;
+  // use the names of stations as they are
+  fprintf(this->svxf,"*case preserve\n");
+  fprintf(this->svxf,"*set names _%s~\n", std::string(thsvx_extra_name_chars).c_str());
+  this->svxf_ln += 6;
+  this->name_stations(dbp);
   
   // write data to file
   thdb_object_list_type::iterator obi = dbp->object_list.begin();
@@ -399,7 +468,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
           this->src_map[this->svxf_ln] = &(eqi->srcf);
           last_e = eqi->eqid;
         }
-        fprintf(this->svxf,"\t%ld",eqi->station.id);
+        fprintf(this->svxf,"\t%s",this->station_name(eqi->station.id));
       }
       if (last_e > 0) {
         fprintf(this->svxf,"\n");        
@@ -438,8 +507,9 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
   // read coordinates from 3D file
   img_point imgpt = {};
   int result;
-  unsigned long ss;
-  thdb1ds * stp;
+  std::vector<std::pair<unsigned long, std::array<double, 3>>> new_positions;
+  const auto & station_vec = dbp->db1d.station_vec;
+  std::vector<bool> returned(station_vec.size(), false);
   thsvx_traverse svxt;
   std::vector<thsvx_traverse> traverses;
   img* pimg = img_open(thtmp.get_file_name("data.3d"));
@@ -463,13 +533,9 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
         traverses.push_back(svxt);
         break;
       case img_LABEL:
-        if (sscanf(pimg->label,"%lu",&ss) != 0) {
-          stp = & (dbp->db1d.station_vec[ss-1]);
-          stp->x = imgpt.x;
-          stp->y = imgpt.y;
-          stp->z = imgpt.z;
-          this->stations[point].insert(stp->uid);
-          this->positions[stp->uid] = point;
+        if (const auto id = this->station_ids.find(pimg->label); id != this->station_ids.end()) {
+          new_positions.push_back({id->second, point});
+          returned[id->second - 1] = true;
         }
         break;
       case img_BAD:
@@ -480,7 +546,30 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
   } while (result != img_STOP);
   img_close(pimg);
 
-  // now all the stations are known
+  // Do not mix positions from cavern with those from Therion's loop closure.
+  // cavern omits only equated stations without any shot or fix.
+  std::set<unsigned long> surveyed;  // equated stations have the same uid
+  for (const unsigned long id : this->surveyed_ids)
+    surveyed.insert(station_vec[id - 1].uid);
+  size_t missing = 0, first_missing = 0;
+  for (size_t i = 0; i < station_vec.size(); i++) {
+    if (!returned[i] && (surveyed.count(station_vec[i].uid) > 0)) {
+      if (missing == 0)
+        first_missing = i;
+      missing++;
+    }
+  }
+  if (missing > 0)
+    throw thexception(std::format("{} station(s) missing in cavern output, the first one is {}@{}", missing,
+      station_vec[first_missing].name, station_vec[first_missing].survey->get_full_name()));
+  for (const auto & [id, point] : new_positions) {
+    thdb1ds * stp = &(dbp->db1d.station_vec[id - 1]);
+    stp->x = point[0];
+    stp->y = point[1];
+    stp->z = point[2];
+    this->stations[point].insert(stp->uid);
+    this->positions[stp->uid] = point;
+  }
   std::stable_sort(traverses.begin(), traverses.end(), [](const auto & a, const auto & b) { return a.E < b.E; });
   for (const auto & t : traverses)
     this->load_traverse(dbp, t);
@@ -636,6 +725,7 @@ void thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
     int num_type;
     thsvxctrl_src_maptype::iterator srcmi;
     const auto prev_char_is = [&lnbuff, &start_ch](const char c) { return (start_ch - 1) >= lnbuff.c_str() && start_ch[-1] == c; };
+    const auto follows_file_name = [&lnbuff, &start_ch]() { return std::string_view(lnbuff.c_str(), start_ch).ends_with(".svx:"); };
 //    if (*lnbuff == 13) lnbuff++;
 //    if (strncmp(lnbuff,"There were",10) == 0)
 //      chidx = 2049;
@@ -672,17 +762,11 @@ void thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
           num_type = THSVXLOGNUM_STATION;
           if ((chidx > 0) && (chidx <= nchs)) {
             if (prev_char_is(':') && (*chch == ':'))
-              num_type = THSVXLOGNUM_LINE;
+              num_type = follows_file_name() ? THSVXLOGNUM_LINE : THSVXLOGNUM_NONE;
           }
-          if (num_type == THSVXLOGNUM_STATION) {
-            if ((chidx > 0) && (chidx <= nchs)) {
-              if ((*chch == '.') || (*chch == ',') || (*chch == ')') || (*chch == 'm')
-                || (*chch == '-') || (*chch == '/'))
-                num_type = THSVXLOGNUM_NONE;
-              if (prev_char_is('.') || prev_char_is('-'))
-                num_type = THSVXLOGNUM_NONE;
-            }
-          }
+          // stations have their names, except of those with ~id
+          if ((num_type == THSVXLOGNUM_STATION) && !prev_char_is('~'))
+            num_type = THSVXLOGNUM_NONE;
       
           switch (num_type) {
             case THSVXLOGNUM_LINE:

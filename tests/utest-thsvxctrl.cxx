@@ -30,3 +30,23 @@ TEST_CASE("thsvx_flags_changed")
                                           TT_LEGFLAG_SURFACE | TT_LEGFLAG_ARTIFICIAL));
     }
 }
+
+TEST_CASE("station names in Survex files")
+{
+    SECTION("names allowed in Survex files")
+    {
+        for (const char * name : {"1", "001", "A1", "a_1", "x-1", "3'", "4+", "A/3", "-5"})
+            CHECK(thsvx_is_station_name(name));
+    }
+    SECTION("names with a different meaning in Survex files")
+    {
+        for (const char * name : {"", "2.b", "a,1", "a*1", "a 1", "a;1", "\xc3\xa1", "a~1"})
+            CHECK_FALSE(thsvx_is_station_name(name));
+    }
+    SECTION("replacement names")
+    {
+        CHECK(thsvx_replacement_name("2.b", 17) == "2_b~17");
+        CHECK(thsvx_replacement_name("a*,1", 3) == "a__1~3");
+        CHECK(thsvx_replacement_name("", 5) == "~5");
+    }
+}

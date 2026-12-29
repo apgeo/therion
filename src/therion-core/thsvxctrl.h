@@ -35,6 +35,9 @@
 #include <array>
 #include <map>
 #include <set>
+#include <string>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 
@@ -54,6 +57,26 @@ constexpr bool thsvx_flags_changed(int lhs, int rhs) noexcept
     TT_LEGFLAG_SURFACE | TT_LEGFLAG_DUPLICATE | TT_LEGFLAG_SPLAY;
   return (lhs & known) != (rhs & known);
 }
+
+
+/// Allowed in names besides letters, digits and _, the rest has a meaning in .svx files.
+constexpr std::string_view thsvx_extra_name_chars = "-/+'";
+
+
+/**
+ * Can this name of a station or survey be used in the .svx file?
+ */
+
+bool thsvx_is_station_name(std::string_view name) noexcept;
+
+
+/**
+ * Unique name of a station which can not have its own name in the .svx file.
+ *
+ * It ends with ~id, no name in Therion contains this character.
+ */
+
+std::string thsvx_replacement_name(std::string_view name, unsigned long id);
 
 
 /**
@@ -89,6 +112,15 @@ class thsvxctrl {
   std::map<std::array<double, 3>, std::set<unsigned long>> stations;  ///< Station uids by position in the .3d file.
   std::map<unsigned long, std::array<double, 3>> positions;  ///< Position by station uid.
   
+  std::vector<std::string> station_names;  ///< Names of stations in the .svx file.
+  std::unordered_map<std::string, unsigned long> station_ids;  ///< Station id by its name in the .svx file.
+
+  std::vector<unsigned long> surveyed_ids;  ///< Stations of shots and fixes in the .svx file.
+
+  const char * station_name(unsigned long id) const;
+
+  void name_stations(class thdatabase * dbp);
+
   void write_survey_leg(thdataleg * legp);
   
   void write_survey_fix(thdatafix * fixp);
