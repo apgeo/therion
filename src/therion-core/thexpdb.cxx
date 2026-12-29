@@ -42,6 +42,7 @@
 #include "therion.h"
 
 #include <format>
+#include <string>
 
 thexpdb::thexpdb() {
   this->format = TT_EXPDB_FMT_UNKNOWN;
@@ -122,6 +123,27 @@ double sql_double(double x) {
 	return x;
 }
 
+
+
+// Splay shots are left out, their dimensions would only repeat those of the
+// station. Missing dimensions are completed by thdata::complete_dimensions, so
+// a shot has either all or none.
+static bool has_dimensions(const thdataleg & leg) {
+  return ((leg.flags & TT_LEGFLAG_SPLAY) == 0) &&
+    !(thisnan(leg.from_left) || thisnan(leg.from_right) || thisnan(leg.from_up) || thisnan(leg.from_down) ||
+      thisnan(leg.to_left) || thisnan(leg.to_right) || thisnan(leg.to_up) || thisnan(leg.to_down));
+}
+
+
+// Letters of the dimensions given in the data, e.g. "LRUD" or "U".
+static std::string given_dimensions(unsigned given) {
+  std::string str;
+  if ((given & TT_LEGDIM_LEFT) != 0) str += 'L';
+  if ((given & TT_LEGDIM_RIGHT) != 0) str += 'R';
+  if ((given & TT_LEGDIM_UP) != 0) str += 'U';
+  if ((given & TT_LEGDIM_DOWN) != 0) str += 'D';
+  return str;
+}
 
 
 void thexpdb::export_sql_file(class thdatabase * dbp)
@@ -247,6 +269,12 @@ void thexpdb::export_sql_file(class thdatabase * dbp)
       fprintf(sqlf,"create table SHOT_ATTRIBUTE "
         "(SHOT_ID integer, NAME varchar(%d), VALUE varchar(%d));\n",
         shot_attr_name, shot_attr_value);
+
+      // LEFT and RIGHT are reserved words in SQL
+      fprintf(sqlf,"create table SHOT_DIMENSION "
+        "(SHOT_ID integer, STATION_ID integer, "
+        "DIM_LEFT real, DIM_RIGHT real, DIM_UP real, DIM_DOWN real, "
+        "DIM_GIVEN varchar(4));\n");
               
 	  fprintf(sqlf,"create table MAPS "
         "(ID integer, SURVEY_ID integer, NAME varchar(%d), TITLE varchar(%d), PROJID integer, LENGTH real, DEPTH real);\n",
@@ -385,6 +413,14 @@ void thexpdb::export_sql_file(class thdatabase * dbp)
                   fprintf(sqlf,"insert into SHOT_ATTRIBUTE values(%ld, %s, %s);\n",
                     shotx, encoded_name.c_str(), encoded_value.c_str());
                 }
+                if (has_dimensions(*lei)) {
+                  fprintf(sqlf,"insert into SHOT_DIMENSION values(%ld, %ld, %.3f, %.3f, %.3f, %.3f, '%s');\n",
+                    shotx, lei->from.id, lei->from_left, lei->from_right, lei->from_up, lei->from_down,
+                    given_dimensions(lei->from_dims_given).c_str());
+                  fprintf(sqlf,"insert into SHOT_DIMENSION values(%ld, %ld, %.3f, %.3f, %.3f, %.3f, '%s');\n",
+                    shotx, lei->to.id, lei->to_left, lei->to_right, lei->to_up, lei->to_down,
+                    given_dimensions(lei->to_dims_given).c_str());
+                }
               } else {
                 // first pass: measure the varchar widths, like the other tables
                 for (const auto & [name, value] : lei->attr) {
@@ -476,7 +512,9 @@ void thexpdb::export_csv_file(class thdatabase * dbp) {
 
   oi = dbp->object_list.begin();
 
-  fprintf(out, "From,To,Length(m),Azimuth(deg),Clino(deg)\n");
+  fprintf(out, "From,To,Length(m),Azimuth(deg),Clino(deg),"
+    "FromLeft(m),FromRight(m),FromUp(m),FromDown(m),FromGiven,"
+    "ToLeft(m),ToRight(m),ToUp(m),ToDown(m),ToGiven\n");
 
   while (oi != dbp->object_list.end()) {
     if ((*oi)->get_class_id() == TT_DATA_CMD) {
@@ -485,10 +523,18 @@ void thexpdb::export_csv_file(class thdatabase * dbp) {
       for (lei = dp->leg_list.begin(); lei != dp->leg_list.end(); lei++) {
         if (lei->is_valid) {
           bool is_splay = (lei->flags & TT_LEGFLAG_SPLAY) == TT_LEGFLAG_SPLAY;
-          fprintf(out, "%s,%s,%.2f,%.2f,%.2f\n",
+          fprintf(out, "%s,%s,%.2f,%.2f,%.2f",
               lei->from.print_full_name().c_str(),
               is_splay ? "-" : lei->to.print_full_name().c_str(),
               lei->total_length, lei->total_bearing, lei->total_gradient);
+          if (has_dimensions(*lei))
+            fprintf(out, ",%.2f,%.2f,%.2f,%.2f,%s,%.2f,%.2f,%.2f,%.2f,%s\n",
+              lei->from_left, lei->from_right, lei->from_up, lei->from_down,
+              given_dimensions(lei->from_dims_given).c_str(),
+              lei->to_left, lei->to_right, lei->to_up, lei->to_down,
+              given_dimensions(lei->to_dims_given).c_str());
+          else
+            fprintf(out, ",,,,,,,,,,\n");
         }
       }
 

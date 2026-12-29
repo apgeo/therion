@@ -1,5 +1,8 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * passage dimensions (LRUD) are exported to the new SHOT_DIMENSION database
+   table and to new columns of the CSV database export [#669]
 
 --------------------------------------------------------------------------------
 

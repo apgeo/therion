@@ -402,6 +402,17 @@ static const thstok thtt_datasflag[] = {
 typedef std::map<std::string, const char *> thdata_attr_map;
 
 
+/** Passage dimensions of a shot at one station, bit flags. */
+
+enum {
+  TT_LEGDIM_NONE = 0,
+  TT_LEGDIM_LEFT = 1,
+  TT_LEGDIM_RIGHT = 2,
+  TT_LEGDIM_UP = 4,
+  TT_LEGDIM_DOWN = 8,
+};
+
+
 /**
  * Main survey leg class.
  */
@@ -418,6 +429,9 @@ class thdataleg {
       flags = {};  ///< Leg flags.
 
   thdata_attr_map attr;  ///< User defined shot attributes.
+
+  unsigned int from_dims_given = TT_LEGDIM_NONE,  ///< Dimensions given in the data, the others are completed by Therion.
+    to_dims_given = TT_LEGDIM_NONE;
       
   unsigned int s_mark = {},  ///< Type of the station mark
     extend = {};  ///< Extend flags: normal, reverse, left, right, break

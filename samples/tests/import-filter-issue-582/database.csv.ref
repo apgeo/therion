@@ -1,2 +1,2 @@
-From,To,Length(m),Azimuth(deg),Clino(deg)
-3,4,5.00,90.00,0.00
+From,To,Length(m),Azimuth(deg),Clino(deg),FromLeft(m),FromRight(m),FromUp(m),FromDown(m),FromGiven,ToLeft(m),ToRight(m),ToUp(m),ToDown(m),ToGiven
+3,4,5.00,90.00,0.00,,,,,,,,,,

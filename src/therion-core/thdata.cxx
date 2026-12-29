@@ -3043,6 +3043,16 @@ void thdata::complete_dimensions()
     end_leg_cycle
   }
 
+  // remember what was given, everything below is a guess
+  const auto given_dims = [](double up, double down, double left, double right) -> unsigned int {
+    return (thisnan(up) ? TT_LEGDIM_NONE : TT_LEGDIM_UP) | (thisnan(down) ? TT_LEGDIM_NONE : TT_LEGDIM_DOWN) |
+      (thisnan(left) ? TT_LEGDIM_NONE : TT_LEGDIM_LEFT) | (thisnan(right) ? TT_LEGDIM_NONE : TT_LEGDIM_RIGHT);
+  };
+  start_leg_cycle
+    li->from_dims_given = given_dims(li->from_up, li->from_down, li->from_left, li->from_right);
+    li->to_dims_given = given_dims(li->to_up, li->to_down, li->to_left, li->to_right);
+  end_leg_cycle
+
   pli = this->leg_list.end();
   start_leg_cycle
     // ak je zadany aspon jeden udaj

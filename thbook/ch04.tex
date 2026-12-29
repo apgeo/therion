@@ -60,7 +60,10 @@ create table SHOT (ID integer, FROM_ID integer, TO_ID integer,
   ERR_LENGTH real, ERR_BEARING real, ERR_GRADIENT real);
 create table SHOT_FLAG (SHOT_ID integer, FLAG char(3));
 create table SHOT_ATTRIBUTE (SHOT_ID integer,
-  NAME varchar(?), VALUE varchar(?));|
+  NAME varchar(?), VALUE varchar(?));
+create table SHOT_DIMENSION (SHOT_ID integer, STATION_ID integer,
+  DIM_LEFT real, DIM_RIGHT real, DIM_UP real, DIM_DOWN real,
+  DIM_GIVEN varchar(4));|
 
 which is followed by a mass of SQL insert commands. This file may be loaded
 into any SQL database (after some database-dependent initialization, which may
@@ -87,6 +90,26 @@ overhang or arch attributes, respectively.
 exported to the |SHOT_ATTRIBUTE| table, one row per attribute, so a shot may
 have any number of them.
 
+\NEW{6.4.3}Passage dimensions are exported to the |SHOT_DIMENSION| table, two
+rows per shot: one for the |FROM_ID| and one for the |TO_ID| station. Left and
+right are given in the direction of the shot. The values are those used for the
+passage walls in 3D models: if at least one dimension is known, Therion guesses
+the missing ones from the other shots at the station, from the other end of the
+shot or from the other dimensions. |DIM_GIVEN| tells which dimensions were given
+in the data for this shot or, using |data dimensions|, for this station. It
+contains the letters |L|, |R|, |U| and |D|, e.g.~|LRUD| if all of them were given,
+|U| if only |up| was, or nothing if all four are guessed. A single value on a shot
+line belongs to the |TO_ID| station. A measurement may be marked in one row or in
+several, depending on how it was entered: a value on a shot line only for this
+shot, a value given for a station (interleaved data, |data dimensions|) for each
+of the adjacent shots. Therefore calculate averages for each station first, as in
+the example below. Shots without dimensions and splay shots have no rows in this
+table.
+
+The |csv| format has the same values in the columns |FromLeft(m)|\dots|FromGiven|
+and |ToLeft(m)|\dots|ToGiven|; they are empty for shots without dimensions and
+splay shots.
+
 Examples of simple queries follow:
 
 \penalty-100{\it List of survey team members with information about how
@@ -108,6 +131,13 @@ much each of them has surveyed:}
 |select sum(LENGTH) from SHOT, STATION S1, STATION S2
   where (S1.Z+S2.Z)/2 between 1500 and 1550 and
   SHOT.FROM_ID = S1.ID and SHOT.TO_ID = S2.ID;|
+
+{\it What is the average measured passage width at survey stations?}
+
+|select avg(WIDTH) from
+  (select avg(DIM_LEFT + DIM_RIGHT) as WIDTH from SHOT_DIMENSION
+  where DIM_GIVEN like '%L%' and DIM_GIVEN like '%R%'
+  group by STATION_ID) S;|
 
 \subsubchapter Lists---caves, surveys, continuations.
 
