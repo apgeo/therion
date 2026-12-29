@@ -1,0 +1,70 @@
+survey test
+
+  # complete traverses: the last line is a station
+  centreline
+    data normal station newline length compass clino
+    1
+      10 0 0
+    2
+      10 90 0
+    3
+    break
+    3
+      5 45 0
+    4
+    data diving station depth newline length compass
+    4 0
+      8 0
+    5 2
+    group
+      5 2
+        6 90
+      6 1
+    endgroup
+  endcentreline
+
+  # stations only
+  centreline
+    data nosurvey station
+    1
+    3
+  endcentreline
+
+  # the readings after station 12 lead nowhere
+  centreline
+    data normal station newline length compass clino
+    1
+      10 180 0
+    11
+      10 90 0
+    12
+      7 90 0
+  endcentreline
+
+  # the same before break, group, endgroup and data
+  centreline
+    data normal station newline length compass clino
+    1
+      10 270 0
+    21
+      1 0 0
+    break
+    21
+      10 270 0
+    22
+      2 0 0
+    group
+      22
+        10 270 0
+      23
+        3 0 0
+    endgroup
+    23
+      10 270 0
+    24
+      4 0 0
+    data normal from to length compass clino
+    24 25 10 270 0
+  endcentreline
+
+endsurvey

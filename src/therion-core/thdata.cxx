@@ -367,7 +367,7 @@ void thdata::set(thcmd_option_desc cod, char ** args, int argenc, unsigned long 
     case TT_DATA_BREAK:
       if (cod.nargs > 0)
         throw thexception("no arguments allowed after break");
-      this->cgroup->complete_interleaved_data();
+      this->cgroup->finish_interleaved_data();
       this->cgroup->cd_leg_def = false;
       this->cgroup->d_current = 0;
       break;
@@ -1047,7 +1047,7 @@ void thdata::set_data_sd(int nargs, char ** args)
 void thdata::set_data_data(int nargs, char ** args)
 {
   // OK, finish the data previously specified
-  this->complete_interleaved_data();
+  this->finish_interleaved_data();
   // first let's detect data type
   this->reset_data();
   this->d_type = thmatch_token(args[0], thtt_datatype);
@@ -2260,11 +2260,20 @@ void thdata::complete_interleaved_data()
   
 }
 
+void thdata::finish_interleaved_data()
+{
+  this->complete_interleaved_data();
+  // readings after the last station have no station to lead to
+  if (this->di_newline && this->cd_leg_def && !this->cd_leg->is_valid && (this->d_current == 0))
+    thwarning(std::format("{} [{}] -- interleaved data end without a station, shot from station {} ignored",
+      this->cd_leg->srcf.name, this->cd_leg->srcf.line, this->cd_leg->station.print_full_name()));
+}
+
 void thdata::start_insert()
 {
   if (this->cgroup->ugroup != NULL)
     throw thexception("missing endgroup");
-  this->complete_interleaved_data();
+  this->finish_interleaved_data();
 }
 
 
@@ -2818,7 +2827,7 @@ void thdata::start_group() {
   thdata * tmp = new thdata;
 
   tmp->ugroup = this->cgroup;
-  this->cgroup->complete_interleaved_data();
+  this->cgroup->finish_interleaved_data();
   this->cgroup->cd_leg_def = false;
   this->cgroup->d_current = 0;
   
@@ -2931,7 +2940,7 @@ void thdata::end_group() {
   }
   thdata * tmp = this->cgroup;
   this->cgroup = this->cgroup->ugroup;
-  tmp->complete_interleaved_data();
+  tmp->finish_interleaved_data();
   
   // do cgroupu prida vsetky zoznamy ktore existuju
   // teda stations, fixes, equates a legs

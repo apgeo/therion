@@ -208,6 +208,8 @@ class thdata : public thdataobject {
   
   void complete_interleaved_data();  ///< Complete data (if interleaved).
 
+  void finish_interleaved_data();  ///< Complete data and warn about a shot without its second station.
+
   void set_data_fix(int nargs, char ** args);  ///< Add fixed station to data.
   
   void set_data_equate(int nargs, char ** args);  ///< Add equivalency.

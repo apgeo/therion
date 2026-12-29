@@ -1,0 +1,3 @@
+source interleaved.th
+
+export database -o interleaved.sql
