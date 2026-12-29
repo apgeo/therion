@@ -336,6 +336,9 @@ supported initialization commands follow.
 * |loop-closure <therion/survex>|
 
   By default, survex is used if present, otherwise therion.
+  If Survex fails, there is a warning and therion is used. The output of Survex
+  is in the log file, its input |data.svx| is kept if Therion is run with
+  the option |-d|.
 
 * |encoding-default <encoding-name>|
 

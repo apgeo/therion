@@ -2,7 +2,8 @@ Therion 6.4.3 (in progress):
 
 therion:
  * loop closure by Survex: messages of cavern contain names of stations instead
-   of numbers
+   of numbers; the used loop closure is written to the log and the warning
+   about failed cavern says that Therion's own one is used
  * bugs fixed:
    - Survex .3d export: fix loop errors, so that Aven can colour by horizontal
      and vertical error; these were 0 with loop closure by Survex; with

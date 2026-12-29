@@ -43,6 +43,7 @@
 #include "img.h"
 
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <algorithm>
 #include <cmath>
@@ -375,6 +376,18 @@ void thsvxctrl::name_stations(class thdatabase * dbp)
 }
 
 
+/// Where to find the output and input of cavern after an error.
+static std::string thsvx_error_hint()
+{
+  std::string res;
+  if (get_thlogfile().get_logging())
+    res = std::format("see output of cavern in {}, ", get_thlogfile().get_file_name());
+  if (thtmp.get_delete())
+    return res + "use option -d to keep its input data.svx";
+  return res + std::format("its input is {}", thtmp.get_file_name("data.svx"));
+}
+
+
 void thsvxctrl::process_survey_data(class thdatabase * dbp)
 {
 #ifdef THDEBUG
@@ -496,12 +509,20 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
 #else
 //    thprint("processing ... ");
 #endif
+  // the temporary directory may contain files of the previous run
+  for (const char * fn : {"data.log", "data.err", "data.3d"}) {
+    std::error_code ec;
+    std::filesystem::remove(thtmp.get_file_name(fn), ec);
+  }
   retcode = system(svxcom.c_str());
+
+  if (!std::filesystem::exists(thtmp.get_file_name("data.log")))
+    throw thexception(std::format("no output from cavern, is Survex installed? -- {}", thini.get_path_cavern()));
 
   this->transcript_log_file(dbp, thtmp.get_file_name("data.log"));
 
   if (retcode != EXIT_SUCCESS)
-    throw thexception(std::format("cavern exit code -- {}", retcode));
+    throw thexception(std::format("cavern exit code -- {} -- {}", retcode, thsvx_error_hint()));
 
 
   // read coordinates from 3D file
@@ -514,7 +535,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
   std::vector<thsvx_traverse> traverses;
   img* pimg = img_open(thtmp.get_file_name("data.3d"));
   if (pimg == NULL)
-    throw thexception("can't open cavern output");
+    throw thexception(std::format("can't open cavern output -- {}", thsvx_error_hint()));
   do {
     result = img_read_item(pimg, &imgpt);
     const std::array<double, 3> point = {imgpt.x, imgpt.y, imgpt.z};
@@ -540,7 +561,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
         break;
       case img_BAD:
         img_close(pimg);
-        throw thexception("error reading cavern output");
+        throw thexception(std::format("error reading cavern output -- {}", thsvx_error_hint()));
         break;
     }
   } while (result != img_STOP);
@@ -560,8 +581,8 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
     }
   }
   if (missing > 0)
-    throw thexception(std::format("{} station(s) missing in cavern output, the first one is {}@{}", missing,
-      station_vec[first_missing].name, station_vec[first_missing].survey->get_full_name()));
+    throw thexception(std::format("{} station(s) missing in cavern output, the first one is {}@{} -- {}", missing,
+      station_vec[first_missing].name, station_vec[first_missing].survey->get_full_name(), thsvx_error_hint()));
   for (const auto & [id, point] : new_positions) {
     thdb1ds * stp = &(dbp->db1d.station_vec[id - 1]);
     stp->x = point[0];
@@ -674,6 +695,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
     thprint("done\n");
     thtext_inline = false;
 #endif 
+  thlog("loop closure: Survex\n");
 
 //  FILE * ptsf;
 //  ptsf = fopen("data.pts","w");  

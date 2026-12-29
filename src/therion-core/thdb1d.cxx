@@ -721,8 +721,11 @@ void thdb1d::process_data()
 		try {
 		  survex.process_survey_data(this->db);
 	  } catch (const std::exception& e) {
-			thwarning(e.what());
+			thwarning(std::format("{} -- using loop closure of Therion", e.what()));
+			thlog("loop closure: Therion\n");
 		}
+	} else if (!this->station_vec.empty()) {
+		thlog("loop closure: Therion\n");
 	}
   this->process_survey_stat();
   this->postprocess_objects();
