@@ -1,5 +1,11 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * suspect shots: when loops close much worse than their shots' standard
+   deviations allow, the log lists, below the loop errors, the shots that
+   would explain them with one typical blunder (swapped from/to, reversed
+   compass, clino sign, length x10 or /10, swapped digits) or that do not
+   fit the loops at all; hints only, no data are changed
 
 --------------------------------------------------------------------------------
 

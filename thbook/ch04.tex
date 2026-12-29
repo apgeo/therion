@@ -17,6 +17,53 @@ similarly for $y$ and
 $z$. Percentage loop error is calculated as {\it absolute error / loop length}.
 Average error is the simple arithmetic average of all loop errors.
 
+\NEW{6.4.3}If a loop closes much worse than it is allowed to, the list of loop
+errors is followed by a list of {\it suspect shots}: shots which, with one
+reading changed, bring all the loops they are a part of back to an ordinary
+error.
+
+|loops 1 2 (14.81% 9.92%):
+  likely:   compass 123 -> 213 (digits swapped) in shot 12@cave - 13
+    (cave.th [45]) gives 0.31% 0.22%
+loop 3 (11.30%):
+  possible: shot 31@cave - 32 (cave.th [78]) does not fit, a wrong
+    station name in it or in a shot joined to it? Without it 0.84%|
+
+Loops are numbered in the order of the loop errors list; the last numbers are
+the errors Therion gives for them after the change. Tried are |from| and |to|
+swapped, compass reversed, clino sign, length ten times longer or shorter, two
+neighbouring digits swapped and, marked |about|, any other value of one
+reading; a shot the loops close as well without is listed as one that does not
+fit. A hint is |likely| if it is one of the typical blunders, improves the
+loops at least ten times and no other shot explains them nearly as well;
+otherwise it is |possible| and up to three shots are listed.
+Readings are shown as Therion works with them:
+|[converted to m, deg]| marks one given in other units or calibrated,
+|[backsight included]| one worked out of a forward and a backward reading.
+These are hints for checking the survey notes; the data are never changed.
+
+Mind the limits. Therion takes all shots of one centreline as measured with
+the same instruments, so use one centreline per trip: a second compass within
+a centreline can look like a blunder. A loop is allowed the standard deviations
+of its shots (|sd|, |grade|) and, per centreline, a compass or clino off by
+one degree and a tape off by 1.75\,\%: compass and tape over the straight
+line across its part in that centreline, the clino over its shots read in the
+direction the loop runs. It is searched if it closes over four times worse
+than that on the three axes together; an error along a single axis has to be
+about seven times worse. So in a loop within one
+centreline a blunder in plan of a few metres is found (with the default
+standard deviations about 6\,m in a loop of forty shots of 9\,m), but an error
+in height, if the loop was surveyed in one direction all round, only above
+some 12\,\% of its length; a loop of two parts in different centrelines has to
+be off in plan by about a sixth of the straight line across them, 5 to
+9\,\% of its length. A blunder in a shot that is in no loop can not be found,
+and shots of the same loops with similar readings can not be told apart. For
+a shot tied to a wrong station the shot next to it is often listed as not
+fitting, but nearly as often a reading of an innocent shot is named, as a rule
+as |possible|. Wrong
+coordinates of stations fixed without standard deviations look like blunders
+too; hints for loops between fixed stations are therefore never |likely|.
+
 Scrap distortion is calculated using the distortion measure defined for
 all pairs of points (point symbols, points and control points of line symbols)
 in the scrap. The measure is calculated as $\left\vert d_a-d_b\right\vert\over d_b$, where $d_b$ is
