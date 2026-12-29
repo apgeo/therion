@@ -66,3 +66,53 @@ TEST_CASE("Passage dimensions follow the direction in which a shot is exported")
   CHECK(thexpmodel::get_leg_dims(make_shot(pitch, true), false) == to);
   CHECK(thexpmodel::get_leg_dims(make_shot(pitch, true), true) == from);
 }
+
+TEST_CASE("Passage tubes continue over connected shots")
+{
+  const thexpmodel_dims d1{1, 2, 3, 4}, d2{2, 3, 4, 5}, d3{3, 4, 5, 6}, d2_back{3, 2, 4, 5};
+  std::vector<thexpmodel_xsect> xsects;
+
+  auto leg1 = make_leg(1, 2, d1, d2);
+  const auto shot1 = make_shot(leg1, false);
+  thexpmodel::add_leg_xsects(xsects, shot1, 1, 2);
+  REQUIRE(xsects.size() == 2);
+  CHECK(xsects[0].starts_tube);
+  CHECK(xsects[0].station_id == 1);
+  CHECK(xsects[0].dims == d1);
+  CHECK_FALSE(xsects[1].starts_tube);
+  CHECK(xsects[1].station_id == 2);
+  CHECK(xsects[1].dims == d2);
+
+  SECTION("shot measured backwards from an equated station")
+  {
+    auto leg2 = make_leg(4, 3, d3, d2_back);
+    const auto shot2 = make_shot(leg2, true);
+    thexpmodel::add_leg_xsects(xsects, shot2, 2, 4);
+    REQUIRE(xsects.size() == 3);
+    CHECK_FALSE(xsects[2].starts_tube);
+    CHECK(xsects[2].station_id == 4);
+    CHECK(xsects[2].dims == thexpmodel_dims{4, 3, 5, 6});
+  }
+
+  SECTION("other dimensions at the same station")
+  {
+    auto leg2 = make_leg(2, 3, d1, d3);
+    const auto shot2 = make_shot(leg2, false);
+    thexpmodel::add_leg_xsects(xsects, shot2, 2, 3);
+    REQUIRE(xsects.size() == 4);
+    CHECK(xsects[2].starts_tube);
+    CHECK(xsects[2].station_id == 2);
+    CHECK(xsects[2].dims == d1);
+    CHECK_FALSE(xsects[3].starts_tube);
+  }
+
+  SECTION("shot from another station")
+  {
+    auto leg2 = make_leg(1, 3, d2, d3);
+    const auto shot2 = make_shot(leg2, false);
+    thexpmodel::add_leg_xsects(xsects, shot2, 1, 3);
+    REQUIRE(xsects.size() == 4);
+    CHECK(xsects[2].starts_tube);
+    CHECK(xsects[2].station_id == 1);
+  }
+}

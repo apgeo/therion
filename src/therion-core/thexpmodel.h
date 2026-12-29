@@ -33,6 +33,8 @@
 #include "thexport.h"
 #include "thsurvey.h"
 
+#include <vector>
+
 
 /**
  * Model export options.
@@ -183,6 +185,19 @@ struct thexpmodel_dims {
 
 
 /**
+ * Cross-section of a passage tube.
+ */
+
+struct thexpmodel_xsect {
+  const class thdb1dl * leg = {};  ///< Shot the dimensions belong to.
+  unsigned long station_id = {};  ///< ID of the station, as named in the shot.
+  unsigned long uid = {};  ///< Position in the centreline, the same for equated stations.
+  bool starts_tube = {};  ///< The first cross-section of a tube.
+  thexpmodel_dims dims;
+};
+
+
+/**
  * Main export class.
  */
  
@@ -203,6 +218,14 @@ class thexpmodel : public thexport {
    */
 
   static thexpmodel_dims get_leg_dims(const class thdb1dl & leg, bool at_end);
+
+  /**
+   * Append cross-sections of the shot. The last tube is extended if it ends
+   * at the station where the shot starts, with the same dimensions.
+   */
+
+  static void add_leg_xsects(std::vector<thexpmodel_xsect> & xsects, const class thdb1dl & leg,
+    unsigned long start_uid, unsigned long end_uid);
 
   void export_3d_file(class thdatabase * dbp);  ///< Export survex 3d file.
   

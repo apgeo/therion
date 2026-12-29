@@ -1,6 +1,8 @@
 Therion 6.4.3 (in progress):
 
 therion:
+ * passage dimensions (LRUD) are exported to Survex .3d models as passage
+   tubes [#669]
  * bugs fixed:
    - Compass .plt export: left and right passage dimensions are mirrored for
      shots exported against the direction in which they were measured

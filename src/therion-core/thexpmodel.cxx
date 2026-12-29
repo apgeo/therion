@@ -103,6 +103,17 @@ thexpmodel_dims thexpmodel::get_leg_dims(const thdb1dl & l, bool at_end)
   return dims;
 }
 
+void thexpmodel::add_leg_xsects(std::vector<thexpmodel_xsect> & xsects, const thdb1dl & l,
+  unsigned long start_uid, unsigned long end_uid)
+{
+  const unsigned long start_id = l.reverse ? l.leg->to.id : l.leg->from.id,
+    end_id = l.reverse ? l.leg->from.id : l.leg->to.id;
+  const thexpmodel_dims start_dims = get_leg_dims(l, false);
+  if (xsects.empty() || (xsects.back().uid != start_uid) || (xsects.back().dims != start_dims))
+    xsects.push_back({&l, start_id, start_uid, true, start_dims});
+  xsects.push_back({&l, end_id, end_uid, false, get_leg_dims(l, true)});
+}
+
 void thexpmodel::parse_options(int & argx, int nargs, char ** args)
 {
   int optid = thmatch_token(args[argx], thtt_expmodel_opt);
@@ -284,6 +295,23 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
   int * s_exp = new int [nstat], * cis_exp, leg_flag, x_exp;
   cis_exp = s_exp; 
   bool is_surface, is_duplicate, is_splay, newtraverse;
+  const bool export_xsects = ((this->items & TT_EXPMODEL_ITEM_WALLS) != 0) && ((this->wallsrc & TT_WSRC_CENTERLINE) != 0);
+  std::vector<thexpmodel_xsect> xsects;
+
+  // Set start and end date of the survey
+  const auto set_dates = [pimg](thdata * data) {
+    if (data->date.syear != -1) {
+      pimg->days1 = data->date.get_start_days1900();
+      if (data->date.eyear == -1)
+        pimg->days2 = data->date.get_start_days1900();
+      else
+        pimg->days2 = data->date.get_end_days1900();
+    } else {
+      pimg->days1 = -1;  // Unknown dates
+      pimg->days2 = -1;
+    }
+  };
+
   for(i = 0; i < nstat; i++, *cis_exp = 0, cis_exp++);
   for(i = 0; i < nlegs; i++, tlegs++) {
     if ((*tlegs)->survey->is_selected()) {
@@ -299,17 +327,7 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
       if (((this->items & TT_EXPMODEL_ITEM_CAVECENTERLINE) == 0) && (!is_surface))
         continue;
 
-      // Set start and end date of the survey
-      if ((*tlegs)->data->date.syear != -1) {
-        pimg->days1 = (*tlegs)->data->date.get_start_days1900();
-        if ((*tlegs)->data->date.eyear == -1)
-          pimg->days2 = (*tlegs)->data->date.get_start_days1900();
-        else
-          pimg->days2 = (*tlegs)->data->date.get_end_days1900();
-      } else {
-        pimg->days1 = -1;  // Unknown dates
-        pimg->days2 = -1;
-      }
+      set_dates((*tlegs)->data);
 
       if (is_surface)
         s_exp[cur_st] |= img_SFLAG_SURFACE;
@@ -356,11 +374,20 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
       cnlegs++;
       last_loop = (*tlegs)->leg->loop;
       last_traverse = (*tlegs)->leg->traverse;
+
+      // walls are switched off for shots without passage dimensions
+      if (export_xsects && !is_surface && !is_splay && ((*tlegs)->leg->walls != TT_FALSE))
+        add_leg_xsects(xsects, **tlegs, cur_st, last_st);
     }
   }
 
   cis_exp = s_exp;
   std::string stnbuf;
+  const auto set_station_label = [&stnbuf](const thdb1ds & st) {
+    stnbuf.assign(st.survey->get_reverse_full_name());
+    if (!stnbuf.empty()) stnbuf.append(".");
+    stnbuf.append(st.name);
+  };
   thdb1ds * tmps;
   for(i = 0; i < nstat; i++, cis_exp++) {
     if ((*cis_exp != 0) || (s_exp[dbp->db1d.station_vec[i].uid - 1] != 0) || 
@@ -377,9 +404,7 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
         x_exp |= img_SFLAG_ENTRANCE;
       if (((tmps->flags & TT_STATIONFLAG_FIXED) != 0) && ((tmps->flags & TT_STATIONFLAG_NOTFIXED) == 0))
         x_exp |= img_SFLAG_FIXED;
-      stnbuf.assign(dbp->db1d.station_vec[i].survey->get_reverse_full_name());
-      if (!stnbuf.empty()) stnbuf.append(".");
-      stnbuf.append(dbp->db1d.station_vec[i].name);
+      set_station_label(dbp->db1d.station_vec[i]);
       if (!tmps->is_temporary())
         img_write_item(pimg, img_LABEL, x_exp, stnbuf.c_str(),
           dbp->db1d.station_vec[i].x, dbp->db1d.station_vec[i].y, dbp->db1d.station_vec[i].z);
@@ -394,6 +419,19 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
     }
   }
   
+  // Passage tubes, they refer to the station labels written above
+  for(size_t xi = 0; xi < xsects.size(); xi++) {
+    const thexpmodel_xsect & xs = xsects[xi];
+    const bool ends_tube = (xi + 1 == xsects.size()) || xsects[xi + 1].starts_tube;
+    set_dates(xs.leg->data);
+    pimg->l = xs.dims.left;
+    pimg->r = xs.dims.right;
+    pimg->u = xs.dims.up;
+    pimg->d = xs.dims.down;
+    set_station_label(dbp->db1d.station_vec[xs.station_id - 1]);
+    img_write_item(pimg, img_XSECT, ends_tube ? img_XFLAG_END : 0, stnbuf.c_str(), 0, 0, 0);
+  }
+
   delete [] s_exp;
   
   img_close(pimg);
