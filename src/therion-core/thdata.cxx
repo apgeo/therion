@@ -40,6 +40,7 @@
 
 #include <cstring>
 #include <format>
+#include <set>
 
 thdata::thdata()
 {
@@ -3040,7 +3041,22 @@ void thdata::complete_dimensions()
     setdims(li->to_up, li->to_down, li->to_left, li->to_right, dr.u, dr.d, dr.l, dr.r)
     idm[li->to.id] = dr;
   end_leg_cycle
-  
+
+  // dimensions apply only to shots in this centreline
+  thstdims * unused = NULL;
+  std::set<long> unused_ids;
+  for (auto & dim : this->dims_list) {
+    if ((idm.find(dim.station.id) == idm.end()) &&
+        !(thisnan(dim.up) && thisnan(dim.down) && thisnan(dim.left) && thisnan(dim.right))) {
+      if (unused == NULL)
+        unused = &dim;
+      unused_ids.insert(dim.station.id);
+    }
+  }
+  if (unused != NULL)
+    thwarning(std::format("{} [{}] -- dimensions ignored, station has no shot in the same centreline -- {}{}",
+      unused->srcf.name, unused->srcf.line, unused->station.print_full_name(),
+      (unused_ids.size() > 1) ? std::format(" (and {} more)", unused_ids.size() - 1) : ""));
 
   // priradi explicitny dim map
   if (this->dims_list.size() > 0) {

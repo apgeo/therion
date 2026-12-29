@@ -1,0 +1,38 @@
+survey test
+
+  # every station has a shot here; "-" gives no dimension
+  centreline
+    data normal from to length compass clino
+    1 2 10 0 0
+    2 3 10 90 0
+    data dimensions station left right up down
+    1 1 1 1 1
+    2 2 1 1 0
+    3 1 1 - -
+    8 - - - -
+  endcentreline
+
+  centreline
+    data normal from to length compass clino
+    3 8 10 90 0
+  endcentreline
+
+  # stations 2 and 3 have no shot in this centreline
+  centreline
+    data normal from to length compass clino
+    3b 4 10 90 0
+    equate 3b 3
+    data dimensions station left right up down
+    4 1 1 1 1
+    2 5 5 5 5
+    2 6 5 5 5
+    3 7 7 7 7
+  endcentreline
+
+  # one station only
+  centreline
+    data dimensions station left right up down
+    8 1 1 1 1
+  endcentreline
+
+endsurvey

@@ -3,6 +3,8 @@ Therion 6.4.3 (in progress):
 therion:
  * warn when interleaved survey data end with readings that have no second
    station; the shot was ignored without a message
+ * warn when explicit passage dimensions are given at a station which has no
+   shot in the same centreline; they are ignored
 
 --------------------------------------------------------------------------------
 
