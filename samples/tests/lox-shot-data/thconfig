@@ -1,0 +1,38 @@
+# Survey dates, exploration dates and loop errors of shots in the lox file.
+
+source
+  survey test
+    survey ring
+      # in a loop with an error of 1.25 m (0.75 m horizontally, 1 m vertically) in 35.75 m
+      centreline
+        date "2019.05.04 - 2019.05.06"
+        explo-date 1887
+        data cartesian from to dx dy dz
+        1 2  10.0  0  0
+        2 3   0.0  0  8
+        3 4 -10.75 0  0
+        4 1   0.0  0 -7
+      endcentreline
+    endsurvey
+    survey branch
+      # not in a loop, day not known
+      centreline
+        date 2021.07
+        data cartesian from to dx dy dz
+        1 2 3 12 -4
+        1 - 2 1 2
+      endcentreline
+    endsurvey
+    survey old
+      # no dates
+      centreline
+        data cartesian from to dx dy dz
+        1 2 -4 -3 0
+      endcentreline
+    endsurvey
+    equate 3@ring 1@branch
+    equate 4@ring 1@old
+  endsurvey
+endsource
+
+export model -wall-source maps -o test.lox

@@ -186,6 +186,9 @@ class thexpmodel : public thexport {
 
   static int get_survex_style(int data_type); ///< Return Survex style for a Therion leg type.
 
+  /// Set dates and loop error of a lox file shot.
+  static void set_lox_shot_data(struct lxFileShot & shot, const class thdate & survey, const class thdate & explo, const struct thdb1d_loop * loop);
+
   void export_3d_file(class thdatabase * dbp);  ///< Export survex 3d file.
   
   void export_plt_file(class thdatabase * dbp);  ///< Export compass plt file.

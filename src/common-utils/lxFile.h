@@ -15,6 +15,9 @@ using lxFileSizeT = uint32_t;
 
 double lxFilePrepDbl(double val);
 
+// Date as a number YYYYMMDD, negative month and day are not known.
+lxFileSizeT lxFilePrepDate(int year, int month, int day);
+
 struct lxFileSize {
   lxFileSizeT m_size = 0;
   operator lxFileSizeT & () {return this->m_size;}
@@ -130,11 +133,51 @@ enum {
 };
 
 
+// Dates and loop errors of the shots are stored in the data block of the shot
+// chunk, which viewers that do not know them skip. The block is a sequence of
+// chunks with the same header as the chunks of the file (type, size of all
+// records, number of records, size of data):
+//   type 7 - lxFileShotDate, 16 bytes per record
+//   type 8 - lxFileShotLoop, 36 bytes per record
+// Types 7 and 8 must not be used for other chunks of the file.
+// The n-th record belongs to the n-th shot. A chunk with a different number of
+// records than there are shots must be ignored. A chunk is present only if at
+// least one shot has the data. Fields may be added at the end of the records,
+// so the size of a record is the size of all records / number of records.
+
+
+// Dates of the centreline the shot is in, all its dates joined into one interval.
+// They are numbers YYYYMMDD, with MM and DD 00 if the month or day is not known,
+// 0 if there is no date. A single date has the same start and end. 00 in the
+// start means from the beginning and in the end to the end of the month or year,
+// so the end can be a smaller number than the start (20200504 - 20200500).
+struct lxFileShotDate {
+  lxFileSize m_survey[2], m_explo[2]; // start and end
+  lxFileSizeT Save(lxFileBuff & ptr);
+  lxFileSizeT Load(lxFileBuff & ptr);
+};
+
+
+// The loop with the largest relative error (total error / length) the shot is in.
+// A traverse between two fixed stations is a loop, too. Other loops of the shot
+// are not stored, so shots with the same id may be only a part of the loop.
+struct lxFileShotLoop {
+  lxFileSize m_id; // internal number of the loop, 0 if the shot is in no loop
+  lxFileDbl m_length; // metres
+  lxFileDbl m_error, m_errorH, m_errorV; // total, horizontal and vertical misclosure before the adjustment, metres
+  lxFileSizeT Save(lxFileBuff & ptr);
+  lxFileSizeT Load(lxFileBuff & ptr);
+};
+
+
 struct lxFileShot {
   lxFileSize m_from, m_to, m_surveyId;
   lxFileDbl m_fLRUD[4], m_tLRUD[4];
   lxFileDbl m_threshold;
   lxFileSize m_flags, m_sectionType;
+  // not in the shot record, see above
+  lxFileShotDate m_date;
+  lxFileShotLoop m_loop;
 
   lxFileSizeT Save(lxFileBuff & ptr);
   lxFileSizeT Load(lxFileBuff & ptr);
@@ -233,6 +276,11 @@ struct lxFile {
   lxFileSurvey * NewSurvey();
   lxFileStation * NewStation();
   lxFileShot * NewShot();
+
+  private:
+
+  void SaveShotData();
+  void LoadShotData(size_t pos, lxFileSizeT count, lxFileSizeT origLoopId);
 
 };
 

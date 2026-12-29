@@ -1,5 +1,8 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * lox export: survey dates, exploration dates and loop errors of shots are
+   stored in the file, so that 3D viewers can use them
 
 --------------------------------------------------------------------------------
 

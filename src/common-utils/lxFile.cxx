@@ -8,6 +8,7 @@
 #include <list>
 #include <fstream>
 #include <filesystem>
+#include <iterator>
 
 #include "lxMath.h"
 #include "img.h"
@@ -18,6 +19,18 @@ double lxFilePrepDbl(double val) {
   char tb[32];
   snprintf(tb, 31, "%.12e", val);
   return atof(tb);
+}
+
+
+lxFileSizeT lxFilePrepDate(int year, int month, int day)
+{
+  if ((year < 0) || (year > 9999))
+    return 0;
+  if (month < 0)
+    month = 0;
+  if ((month == 0) || (day < 0))
+    day = 0;
+  return 10000 * year + 100 * month + day;
 }
 
 
@@ -267,6 +280,9 @@ enum {
   LXFILE_CHUNK_SCRAP = 4,
   LXFILE_CHUNK_SURFACE = 5,
   LXFILE_CHUNK_SURFACEBMP = 6,
+  // only in the data block of LXFILE_CHUNK_SHOT
+  LXFILE_CHUNK_SHOTDATE = 7,
+  LXFILE_CHUNK_SHOTLOOP = 8,
 };
 
 
@@ -341,6 +357,136 @@ lxFileSizeT lxFile3Angle::Load(lxFileBuff & ptr)
 }
 
 
+lxFileSizeT lxFileShotDate::Save(lxFileBuff & ptr)
+{
+  lxFileSizeT s(0);
+  s += this->m_survey[0].Save(ptr);
+  s += this->m_survey[1].Save(ptr);
+  s += this->m_explo[0].Save(ptr);
+  s += this->m_explo[1].Save(ptr);
+  return s;
+}
+
+
+lxFileSizeT lxFileShotDate::Load(lxFileBuff & ptr)
+{
+  lxFileSizeT s(0);
+  s += this->m_survey[0].Load(ptr);
+  s += this->m_survey[1].Load(ptr);
+  s += this->m_explo[0].Load(ptr);
+  s += this->m_explo[1].Load(ptr);
+  return s;
+}
+
+
+lxFileSizeT lxFileShotLoop::Save(lxFileBuff & ptr)
+{
+  lxFileSizeT s(0);
+  s += this->m_id.Save(ptr);
+  s += this->m_length.Save(ptr);
+  s += this->m_error.Save(ptr);
+  s += this->m_errorH.Save(ptr);
+  s += this->m_errorV.Save(ptr);
+  return s;
+}
+
+
+lxFileSizeT lxFileShotLoop::Load(lxFileBuff & ptr)
+{
+  lxFileSizeT s(0);
+  s += this->m_id.Load(ptr);
+  s += this->m_length.Load(ptr);
+  s += this->m_error.Load(ptr);
+  s += this->m_errorH.Load(ptr);
+  s += this->m_errorV.Load(ptr);
+  return s;
+}
+
+
+// Append one chunk with a record of every shot to the shot data block.
+template <class T> static void lxFileAppendShotChunk(lxFileData & data, lxFileSizeT type, lxFileShot_list & shots, T lxFileShot::* member)
+{
+  std::vector<char> recs(shots.size() * sizeof(T));
+  char hdrBuffer[sizeof(lxFileChunkHdr)];
+  lxFileBuff ptr = recs.data();
+  lxFileChunkHdr hdr;
+  hdr.m_type = type;
+  hdr.m_recCount = shots.size();
+  for (lxFileShot & shot : shots)
+    hdr.m_recSize += (shot.*member).Save(ptr);
+  ptr = hdrBuffer;
+  const lxFileSizeT hdrSize = hdr.Save(ptr);
+  data.AppendData(reinterpret_cast<const uint8_t*>(hdrBuffer), hdrSize);
+  data.AppendData(reinterpret_cast<const uint8_t*>(recs.data()), hdr.m_recSize);
+}
+
+
+// Build the data block of the shot chunk.
+void lxFile::SaveShotData()
+{
+  bool dates = false, loops = false;
+  for (lxFileShot & shot : this->m_shots) {
+    dates = dates || (shot.m_date.m_survey[0] != 0) || (shot.m_date.m_explo[0] != 0);
+    loops = loops || (shot.m_loop.m_id != 0);
+  }
+  this->m_shotsData.Clear();
+  if (dates)
+    lxFileAppendShotChunk(this->m_shotsData, LXFILE_CHUNK_SHOTDATE, this->m_shots, &lxFileShot::m_date);
+  if (loops)
+    lxFileAppendShotChunk(this->m_shotsData, LXFILE_CHUNK_SHOTLOOP, this->m_shots, &lxFileShot::m_loop);
+}
+
+
+// Load the records of one chunk in the shot data block into the last count shots.
+template <class T> static void lxFileLoadShotChunk(char * recs, lxFileSizeT recSize, lxFileSizeT count, lxFileShot_list & shots, T lxFileShot::* member)
+{
+  char buffer[sizeof(T)];
+  lxFileBuff ptr = buffer;
+  if (recSize < T().Save(ptr))
+    return;
+  lxFileShot_list::iterator it = std::prev(shots.end(), count);
+  for (; it != shots.end(); it++, recs += recSize) {
+    ptr = recs;
+    ((*it).*member).Load(ptr);
+  }
+}
+
+
+// Read the shot data block, which starts at pos and belongs to the last count shots.
+void lxFile::LoadShotData(size_t pos, lxFileSizeT count, lxFileSizeT origLoopId)
+{
+  std::vector<uint8_t> & data = this->m_shotsData.m_data;
+  char * recs;
+  lxFileSizeT recSize;
+  lxFileChunkHdr hdr;
+
+  while (data.size() - pos >= sizeof(hdr)) {
+    lxFileBuff ptr = reinterpret_cast<char*>(data.data()) + pos;
+    pos += hdr.Load(ptr);
+    recs = ptr;
+    if ((hdr.m_recSize > data.size() - pos) || (hdr.m_dataSize > data.size() - pos - hdr.m_recSize))
+      break;
+    if (hdr.m_recCount == count) {
+      recSize = hdr.m_recSize / count;
+      switch (hdr.m_type) {
+        case LXFILE_CHUNK_SHOTDATE:
+          lxFileLoadShotChunk(recs, recSize, count, this->m_shots, &lxFileShot::m_date);
+          break;
+        case LXFILE_CHUNK_SHOTLOOP:
+          lxFileLoadShotChunk(recs, recSize, count, this->m_shots, &lxFileShot::m_loop);
+          break;
+      }
+    }
+    pos += size_t(hdr.m_recSize) + hdr.m_dataSize;
+  }
+
+  for (lxFileShot_list::iterator it = std::prev(this->m_shots.end(), count); it != this->m_shots.end(); it++) {
+    if (it->m_loop.m_id != 0)
+      it->m_loop.m_id += origLoopId;
+  }
+}
+
+
 void lxFile::ExportLOX(const char * fn)
 {
   
@@ -360,6 +506,8 @@ void lxFile::ExportLOX(const char * fn)
 
   writeErr = false;
   lxFileSizeT x, size;
+
+  this->SaveShotData();
 
 #define lxFileExportItem(expID, expClass, expRecs, expData) \
   size = this->expRecs.size(); \
@@ -461,6 +609,12 @@ void lxFile::ImportLOX(const char * fn)
       orig_station_id = itstat->m_id;
   }
 
+  lxFileSizeT orig_loop_id = 0;
+  for(lxFileShot_list::iterator itshot = this->m_shots.begin(); itshot != this->m_shots.end(); itshot++) {
+    if (orig_loop_id < itshot->m_loop.m_id)
+      orig_loop_id = itshot->m_loop.m_id;
+  }
+
   bool readErr = false;
   while ((!readErr) && (!feof(this->m_file)) && (fread(chunkHdrBuffer, chunkHdrSize, 1, this->m_file) == 1)) {
   
@@ -545,6 +699,8 @@ void lxFile::ImportLOX(const char * fn)
         tmpRec.m_to += orig_station_id;
         tmpRec.m_surveyId += orig_survey_id;
         this->m_shots.push_back(tmpRec);
+        if (i + 1 == chunkHdr.m_recCount)
+          this->LoadShotData(orig_size, chunkHdr.m_recCount, orig_loop_id);
       lxFileEndImportItem()
 
       lxFileStartImportItem(LXFILE_CHUNK_SCRAP, lxFileScrap, m_scrapsData)

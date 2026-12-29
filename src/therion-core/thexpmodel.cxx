@@ -49,6 +49,7 @@
 #include "therion.h"
 #include <filesystem>
 
+#include <cmath>
 #include <cstring>
 #include <format>
 
@@ -1471,6 +1472,28 @@ void thexpmodel::export_dxf_file(class thdatabase * dbp) {
 
 
 
+static void set_lox_date(lxFileSize * dst, const thdate & date) {
+  dst[0] = lxFilePrepDate(date.syear, date.smonth, date.sday);
+  dst[1] = dst[0];
+  if (date.eyear > -1)
+    dst[1] = lxFilePrepDate(date.eyear, date.emonth, date.eday);
+}
+
+void thexpmodel::set_lox_shot_data(lxFileShot & shot, const thdate & survey, const thdate & explo, const thdb1d_loop * loop) {
+  set_lox_date(shot.m_date.m_survey, survey);
+  set_lox_date(shot.m_date.m_explo, explo);
+  shot.m_loop = lxFileShotLoop();
+  if (loop != NULL) {
+    // rounded, so that an error of almost zero is the same on all platforms
+    const auto round_um = [](double x) { return std::round(x * 1e6) / 1e6; };
+    shot.m_loop.m_id = loop->id;
+    shot.m_loop.m_length = round_um(loop->src_length);
+    shot.m_loop.m_error = round_um(loop->err_length);
+    shot.m_loop.m_errorH = round_um(std::hypot(loop->err_dx, loop->err_dy));
+    shot.m_loop.m_errorV = round_um(std::fabs(loop->err_dz));
+  }
+}
+
 void thexpmodel::export_lox_file(class thdatabase * dbp) {
 
   const char * fnm = this->get_output("cave.lox");
@@ -1644,6 +1667,7 @@ void thexpmodel::export_lox_file(class thdatabase * dbp) {
       }
       else
         expf_shot.m_sectionType = LXFILE_SHOT_SECTION_NONE;
+      set_lox_shot_data(expf_shot, (*tlegs)->data->date, (*tlegs)->data->discovery_date, (*tlegs)->leg->loop);
       expf.m_shots.push_back(expf_shot);
     }
   }
