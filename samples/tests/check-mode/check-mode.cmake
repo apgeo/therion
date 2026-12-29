@@ -6,7 +6,7 @@
 set(FOLDER ${CMAKE_CURRENT_BINARY_DIR}/run-${CASE_NAME})
 file(REMOVE_RECURSE ${FOLDER})
 file(COPY ${INPUT_FILES} DESTINATION ${FOLDER})
-execute_process(COMMAND ${EMULATOR} ${THERION} --check -x -L --diagnostics diagnostics.json ${OPTIONS} thconfig-${CASE_NAME}
+execute_process(COMMAND ${EMULATOR} ${THERION} --check -L --diagnostics diagnostics.json ${OPTIONS} thconfig-${CASE_NAME}
                 WORKING_DIRECTORY ${FOLDER}
                 RESULT_VARIABLE EXIT_CODE OUTPUT_VARIABLE OUTPUT ERROR_VARIABLE OUTPUT)
 if (NOT EXIT_CODE EQUAL EXPECT_EXIT)

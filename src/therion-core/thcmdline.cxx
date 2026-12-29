@@ -94,8 +94,10 @@ void thcmdline::process(int argc, char * argv[])
   bool check = false;
   // a wrong command line is not a check, but it creates no files with --check
   const auto usage_error = [&check](const char * message) {
-    if (check)
+    if (check) {
       thcfg.generate_xthcfg = false;
+      thverbose_mode = false;  // don't wait for a key on Windows
+    }
     therror(message);
   };
 

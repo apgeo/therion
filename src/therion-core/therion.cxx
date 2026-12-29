@@ -235,7 +235,8 @@ void thprint_xth_lines() {
 
 void thpause_exit() {
 #ifdef THWIN32
-  if (thverbose_mode && (!(thcfg.generate_xthcfg))) {
+  // a check is run by editors and scripts, it never waits
+  if (thverbose_mode && (!(thcfg.generate_xthcfg)) && (!thcheck_mode)) {
     thprint("Press ENTER to exit!");
     getchar();
   }
