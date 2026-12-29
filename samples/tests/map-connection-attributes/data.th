@@ -1,0 +1,24 @@
+encoding  utf-8
+
+survey test
+  centreline
+    data normal from to length compass clino
+    1 2 10 90 0
+    2 3 10 90 0
+  endcentreline
+
+  input data.th2
+
+  map upper
+    s1
+  endmap
+
+  map lower
+    s2
+  endmap
+
+  map m
+    upper
+    lower [0 10 m] below
+  endmap
+endsurvey

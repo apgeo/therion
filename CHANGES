@@ -1,6 +1,8 @@
 Therion 6.4.3 (in progress):
 
 therion:
+ * ID and user defined attributes of map-connection points are passed to
+   MetaPost, so that the arrows can be styled individually [#434]
  * bugs fixed:
    - MetaPost fails when an attribute value contains a quotation mark
 

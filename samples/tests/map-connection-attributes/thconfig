@@ -1,0 +1,31 @@
+encoding  utf-8
+
+source data.th
+
+# The map-connection arrows are coloured by the attributes and by the ID of the
+# map-connection points: red, blue, green and black, from left to right.
+
+layout l
+  scale 1 500
+  map-header 0 0 off
+  symbol-hide group all
+  symbol-show line map-connection
+  symbol-assign line map-connection MY
+  code metapost
+    def l_mapconnection_MY (expr P) =
+      T:=identity;
+      thdraw P withpen PenC withcolor
+        if known ATTR_route:
+          if ATTR_route = "main": red else: blue fi
+        elseif known ATTR__id:
+          if ATTR__id = "closed": green else: black fi
+        else: black
+        fi;
+    enddef;
+    initsymbol("l_mapconnection_MY");
+  endcode
+endlayout
+
+select m@test
+
+export map -layout l -o map.svg

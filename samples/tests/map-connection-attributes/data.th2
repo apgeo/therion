@@ -1,0 +1,26 @@
+encoding  utf-8
+
+scrap s1 -scale [0 0 100 0 0 0 10 0 m]
+
+point 0 0 station -name 1
+
+point 100 0 station -name 2
+
+endscrap
+
+scrap s2 -scale [0 0 100 0 0 0 10 0 m]
+
+# objects are drawn in reverse order, this one after the arrows with attributes
+point 80 0 map-connection
+
+point 0 0 station -name 2
+
+point 100 0 station -name 3
+
+point 20 0 map-connection -id main-1 -attr route "main"
+
+point 40 0 map-connection -id side-1 -attr route "a ""quoted"" route"
+
+point 60 0 map-connection -id closed
+
+endscrap

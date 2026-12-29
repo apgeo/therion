@@ -2821,11 +2821,14 @@ thexpmap_xmps thexpmap::export_mp(thexpmapmpxs * out, class thscrap * scrap,
               case TT_POINT_TYPE_MAP_CONNECTION:
                 if (out->symset->is_assigned(SYML_MAPCONNECTION)) {
                   thexpmap_export_mp_bgif;
+                  // the arrow is drawn here, not in thpoint::export_mp
+                  ptp->th2ddataobject::export_mp(out);
                   out->symset->export_mp_symbol_options(out->file, SYML_MAPCONNECTION);
                   fprintf(out->file,"%s(((%.2f,%.2f) -- (%.2f,%.2f)));\n",
                   out->symset->get_mp_macro(SYML_MAPCONNECTION),
                   thxmmxst(out, ptp->point->xt, ptp->point->yt),
                   thxmmxst(out, ptp->point->xt - out->m_shift_x, ptp->point->yt - out->m_shift_y));
+                  ptp->th2ddataobject::export_mp_end(out);
                 }
                 break;
               default:
