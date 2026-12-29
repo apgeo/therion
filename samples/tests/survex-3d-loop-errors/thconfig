@@ -1,0 +1,28 @@
+# Loop errors in the exported Survex .3d file. The first loop is split into two
+# sections by the shots leading to the stations 5 and 6 and the file ends with
+# a section of a loop. There are three shots between the stations 11 and 12 and
+# two readings of the shot 11 13, which Survex averages.
+source
+  survey demo
+    centreline
+      sd length 0.05 metres
+      sd compass clino 1 degrees
+      data normal from to length compass clino
+      1 2 10 0 0
+      2 3 10 90 0
+      3 4 10 180 0
+      4 1 10.1 270 1
+      1 5 5 45 0
+      3 6 5 45 0
+      5 11 5 0 0
+      11 12 10 90 0
+      12 11 12 270 2
+      11 12 10.05 90.5 0
+      11 13 7 45 0
+      11 13 7.02 45.5 0
+      13 12 7.1 135 0
+    endcentreline
+  endsurvey
+endsource
+
+export model -fmt survex -o loops.3d

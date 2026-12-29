@@ -1,0 +1,30 @@
+move 0.00 0.00 0.00
+line 3.54 3.54 0.00
+line 3.54 8.54 0.00
+error: 2 legs, length 10.00, E 0.00 H 0.00 V 0.00
+move 3.54 8.54 0.00
+line 8.82 13.28 -0.09
+line 14.18 8.50 -0.19
+error: 2 legs, length 14.12, E 2.54 H 3.30 V 1.07
+move 14.18 8.50 -0.19
+line 3.54 8.54 0.00
+error: 1 legs, length 10.05, E 2.43 H 3.20 V 1.08
+move 14.18 8.50 -0.19
+line 3.54 8.54 0.00
+error: 1 legs, length 12.00, E 4.49 H 6.15 V 1.07
+move 14.18 8.50 -0.19
+line 3.54 8.54 0.00
+error: 1 legs, length 10.00, E 2.63 H 3.48 V 1.08
+move 8.82 13.28 -0.09
+line 3.54 8.54 0.00
+error: 1 legs, length 7.00, E 2.54 H 3.30 V 1.07
+move 0.00 0.00 0.00
+line 10.09 0.00 -0.13
+line 10.05 10.00 -0.09
+error: 2 legs, length 20.10, E 0.39 H 0.26 V 0.50
+move 10.05 10.00 -0.09
+line 13.59 13.54 -0.09
+move 10.05 10.00 -0.09
+line 0.04 10.00 -0.04
+line 0.00 0.00 0.00
+error: 2 legs, length 20.00, E 0.39 H 0.26 V 0.50
