@@ -1,5 +1,8 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * when MetaPost fails, the error message tells the scrap and the object that
+   was being drawn, with its source file and line
 
 --------------------------------------------------------------------------------
 

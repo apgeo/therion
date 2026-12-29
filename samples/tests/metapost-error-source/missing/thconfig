@@ -1,0 +1,3 @@
+source ../cave.th
+
+export map -projection plan -o cave.pdf

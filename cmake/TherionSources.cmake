@@ -62,6 +62,7 @@ set(THERION_SOURCES
     ${CMAKE_SOURCE_DIR}/src/therion-core/thmap.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thmapstat.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thmbuffer.cxx
+    ${CMAKE_SOURCE_DIR}/src/therion-core/thmpsource.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thobjectid.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thobjectname.cxx
     ${CMAKE_SOURCE_DIR}/src/therion-core/thobjectsrc.cxx

@@ -69,6 +69,7 @@
 #include "lxMath.h"
 #include "thsvg.h"
 #include "thlog.h"
+#include "thmpsource.h"
 #include "thparse.h"
 #include "img.h"
 #include <filesystem>
@@ -2321,6 +2322,8 @@ if (ENC_NEW.NFSS==0) {
   fclose(tf);
 
   // teraz sa hodi do temp adresara - spusti metapost, thpdf, a pdftex a skopiruje vysledok
+  if (!quick_map_exp)
+    thmpsource_clean(thtmp.get_dir_name());
   auto tmp_handle = thtmp.switch_to_tmpdir();
   std::string com;
   
@@ -2392,7 +2395,7 @@ if (ENC_NEW.NFSS==0) {
     "####################### metapost log file ########################\n",
     "#################### end of metapost log file ####################\n",true);
     if (retcode != EXIT_SUCCESS) {
-      throw thexception(std::format("metapost exit code -- {}", retcode));
+      throw thexception(thmpsource_error(retcode));
     }
   }
 
@@ -2542,6 +2545,8 @@ thexpmap_xmps thexpmap::export_mp(thexpmapmpxs * out, class thscrap * scrap,
       sfn = scrap->fsptr->full_name;
       div = "@";
     }
+    if (scrap->source.line > 0)
+      thmpsource_begin_scrap(out->file, scrap->throw_source(), std::format("{}{}{}", scrap->name, div, sfn));
     fprintf(out->file, "current_scrap := \"%s%s%s\";\n", scrap->name, div, sfn);
   }
   if (strcmp(out->attr_last_scrap, scrap->name) != 0) {
@@ -3161,6 +3166,7 @@ thexpmap_xmps thexpmap::export_mp(thexpmapmpxs * out, class thscrap * scrap,
 
   if (warncheckchange)
     fprintf(out->file, "warningcheck := thtmpwarningcheck;\n");
+  thmpsource_end_scrap(out->file);
 
   return result;
 }
@@ -3542,6 +3548,7 @@ void thexpmap::export_uni_scrap(FILE * out, class thscrap * scrap)
 bool th2ddataobject::export_mp(thexpmapmpxs * out)
 {
   if (out->file != NULL) {
+    thmpsource_begin_object(out->file, this->throw_source(), this->get_cmd_name());
     if (strcmp(out->attr_last_id, this->name) != 0) {
       fprintf(out->file,"ATTR__id := \"%s\";\n",this->name);
       out->attr_last_id = this->name;
@@ -3559,6 +3566,7 @@ bool th2ddataobject::export_mp_end(thexpmapmpxs * out)
 {
   if (out->file != NULL) {
     this->db->attr.export_mp_object_end(out->file, (long) this->id);
+    thmpsource_end_object(out->file);
   }
   return true;
 }

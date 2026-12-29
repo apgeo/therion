@@ -46,6 +46,7 @@
 #include "thfilehandle.h"
 #include "therion.h"
 #include "thlog.h"
+#include "thmpsource.h"
 #include "thparse.h"
 #include <list>
 #include <set>
@@ -3513,8 +3514,10 @@ void thdb2d::process_areas_in_projection(thdb2dprj * prj)
     itm = (*ti);
     carea = itm.area;
     ri = this->db->revision_set.find(threvision(carea->id, 0));
-    fprintf(mpf,"\n\n\ncurrent_scrap := \"%s", carea->fscrapptr->name);
     sn = carea->fscrapptr->fsptr->get_full_name(); 
+    thmpsource_begin_scrap(mpf, carea->fscrapptr->throw_source(), std::format("{}{}{}", carea->fscrapptr->name, (strlen(sn) > 0) ? "@" : "", sn));
+    thmpsource_begin_object(mpf, carea->throw_source(), carea->get_cmd_name());
+    fprintf(mpf,"\n\n\ncurrent_scrap := \"%s", carea->fscrapptr->name);
     if (strlen(sn) > 0) fprintf(mpf,"@%s", sn);
     fprintf(mpf,"\";\ncurrent_src := \"%s [%ld]\";\n", ri->srcf.name, ri->srcf.line);  
     fprintf(mpf,"string area_border[];\n");
@@ -3553,6 +3556,7 @@ void thdb2d::process_areas_in_projection(thdb2dprj * prj)
       fprintf(mpf,")");
     }
     fprintf(mpf,"));\n");
+    thmpsource_end_scrap(mpf);
   }
   fprintf(mpf,"endfig;\nend;\n");
   fclose(mpf);
@@ -3601,6 +3605,7 @@ void thdb2d::process_areas_in_projection(thdb2dprj * prj)
 #endif  
 
   std::string com;
+  thmpsource_clean(thtmp.get_dir_name());
   // working directory will be the tmpdir until this scope ends
   const auto tmp_handle = thtmp.switch_to_tmpdir();
   int retcode;
@@ -3618,7 +3623,7 @@ void thdb2d::process_areas_in_projection(thdb2dprj * prj)
   "####################### metapost log file ########################\n",
   "#################### end of metapost log file ####################\n",true);
   if (retcode != EXIT_SUCCESS) {
-    throw thexception(std::format("metapost exit code -- {}", retcode));
+    throw thexception(thmpsource_error(retcode));
   }
 
   // load data back to therion

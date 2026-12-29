@@ -1,0 +1,11 @@
+source cave.th
+
+layout test
+  code metapost
+    % wrong on purpose
+    def l_u_bad(expr P) =
+      draw P withfoo 3;
+    enddef;
+endlayout
+
+export map -projection plan -layout test -o cave.pdf

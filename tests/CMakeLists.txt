@@ -16,6 +16,7 @@ add_executable(utest
     utest-thexpmodel.cxx
     utest-thlayoutln.cxx
     utest-thlogfile.cxx
+    utest-thmpsource.cxx
     utest-thobjectid.cxx
     utest-thobjectsrc.cxx
     utest-thscrapen.cxx
