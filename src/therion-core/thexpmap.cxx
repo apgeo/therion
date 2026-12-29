@@ -319,14 +319,8 @@ void thexpmap::parse_projection(class thdatabase * dbp) {
 
 
 
-void thexpmap::process_db(class thdatabase * dbp) 
+void thexpmap::set_default_format()
 {
-  
-  if (this->projptr == NULL)
-    return;
-
-  this->db = dbp;
-
   if (this->format == TT_EXPMAP_FMT_UNKNOWN) {
     this->format = TT_EXPMAP_FMT_PDF;
     set_format_by_extension(".pdf", TT_EXPMAP_FMT_PDF);
@@ -342,6 +336,42 @@ void thexpmap::process_db(class thdatabase * dbp)
       set_format_by_extension(".bbox", TT_EXPMAP_FMT_BBOX);
     }
   }
+}
+
+
+void thexpmap::check_db(class thdatabase * dbp)
+{
+  if (this->projptr == NULL)
+    return;
+
+  this->set_default_format();
+
+  switch (this->format) {
+    case TT_EXPMAP_FMT_XVI:
+      if ((this->projptr->type != TT_2DPROJ_PLAN) && (this->projptr->type != TT_2DPROJ_ELEV) &&
+          (this->projptr->type != TT_2DPROJ_EXTEND))
+        break;
+      [[fallthrough]];
+    default:
+      dbp->db2d.process_projection(this->projptr);
+      break;
+  }
+  this->layout->process_copy();
+  if ((this->format != TT_EXPMAP_FMT_XVI) && (this->format != TT_EXPMAP_FMT_TH2) &&
+      (dbp->db2d.select_projection(this->projptr) == NULL))
+    thwarning(this->src, std::format("no selected projection data -- {}", this->projstr));
+}
+
+
+void thexpmap::process_db(class thdatabase * dbp) 
+{
+  
+  if (this->projptr == NULL)
+    return;
+
+  this->db = dbp;
+
+  this->set_default_format();
 
   if (this->format != TT_EXPMAP_FMT_XVI)
     thdb.db2d.process_projection(this->projptr);

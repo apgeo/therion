@@ -48,6 +48,7 @@ enum {
   THPS_CRC_GENERATE = 1010,  ///< Generate CRC files.
   THPS_CRC_VERIFY = 1011,  ///< Verify CRC files.
   THPS_DIAGNOSTICS = 1012,  ///< Write diagnostics file.
+  THPS_CHECK = 1013,  ///< Check the input, export nothing.
 };
 
 

@@ -36,6 +36,7 @@
 #include "thparse.h"
 #include "thlog.h"
 #include "thdiag.h"
+#include "thcheck.h"
 #include "thexception.h"
 
 #include <cstring>
@@ -67,6 +68,8 @@ namespace {
 #endif
   thprint2err(text);
   thprint2err("\n");
+  if (thcheck_mode)
+    thcheck_finish("the rest of the data");
   get_thdiag().write(true);
   thpause_exit();
   therion_exit_state = 0;

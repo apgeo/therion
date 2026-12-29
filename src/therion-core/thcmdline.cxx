@@ -32,6 +32,7 @@
 #include "thconfig.h"
 #include "thtmpdir.h"
 #include "thdiag.h"
+#include "thcheck.h"
 
 #include <getopt.h>
 
@@ -83,10 +84,19 @@ void thcmdline::process(int argc, char * argv[])
     {"reproducible-output",no_argument,NULL,THPS_REPRODUCIBLE},
     {"generate-output-crc",no_argument,NULL,THPS_CRC_GENERATE},
     {"verify-output-crc",no_argument,NULL,THPS_CRC_VERIFY},
+    {"check",no_argument,NULL,THPS_CHECK},
     {"diagnostics",required_argument,NULL,THPS_DIAGNOSTICS},
     {"version",no_argument,NULL,'v'},
     {"bezier",no_argument,NULL,'b'},
     {NULL, 0, NULL, 0}
+  };
+
+  bool check = false;
+  // a wrong command line is not a check, but it creates no files with --check
+  const auto usage_error = [&check](const char * message) {
+    if (check)
+      thcfg.generate_xthcfg = false;
+    therror(message);
   };
 
   while(1) {
@@ -153,6 +163,10 @@ void thcmdline::process(int argc, char * argv[])
         thcfg.crc_verify = true;
         break;
 
+      case THPS_CHECK:
+        check = true;
+        break;
+
       case THPS_DIAGNOSTICS:
         get_thdiag().set_output_file(optarg);
         break;
@@ -206,7 +220,7 @@ void thcmdline::process(int argc, char * argv[])
         break;
         
       default:
-    	therror("unknown command line option");
+    	usage_error("unknown command line option");
 		break;
         
     }
@@ -220,6 +234,11 @@ void thcmdline::process(int argc, char * argv[])
   if (optind < argc)
     thwarning("too many input arguments");
 
+  // these options write files
+  if (check && (thtmp.debug || this->m_bezier || (this->print_state != THPS_NONE)))
+    usage_error("option --check can't be combined with -d, -b or --print options");
+  // from here on errors end the check with a summary
+  thcheck_mode = check;
 
 }
 

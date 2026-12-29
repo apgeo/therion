@@ -95,13 +95,27 @@ void thexpdb::dump_body(FILE * xf)
 }
 
 
-void thexpdb::process_db(class thdatabase * dbp) 
+void thexpdb::set_default_format()
 {
-  this->db = dbp;
   if (this->format == TT_EXPDB_FMT_UNKNOWN) {
     set_format_by_extension(".sql", TT_EXPDB_FMT_SQL);
     set_format_by_extension(".csv", TT_EXPDB_FMT_CSV);
   }
+}
+
+
+void thexpdb::check_db(class thdatabase * /*dbp*/)
+{
+  this->set_default_format();
+  if (this->format == TT_EXPDB_FMT_UNKNOWN)
+    throw thexception("unknown database format (use .csv or .sql)");
+}
+
+
+void thexpdb::process_db(class thdatabase * dbp) 
+{
+  this->db = dbp;
+  this->set_default_format();
   switch (this->format) {
     case TT_EXPDB_FMT_SQL:
       this->export_sql_file(dbp);

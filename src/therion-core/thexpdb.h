@@ -122,6 +122,20 @@ class thexpdb : public thexport {
    */
    
   void process_db(class thdatabase * dbp) override;
+
+
+  /**
+   * Check format.
+   */
+   
+  void check_db(class thdatabase * dbp) override;
+
+
+  /**
+   * Set format, if not specified, by the output file name.
+   */
+   
+  void set_default_format();
   
 };
 

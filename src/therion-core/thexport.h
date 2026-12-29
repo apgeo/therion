@@ -151,6 +151,14 @@ class thexport {
 
 
   /**
+   * Called instead of process_db in check mode. Look for errors without
+   * writing any file.
+   */
+   
+  virtual void check_db(class thdatabase * dbp);
+
+
+  /**
    * Return path to output file.
    */
 

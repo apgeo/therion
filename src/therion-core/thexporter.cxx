@@ -36,6 +36,7 @@
 #include "thexptable.h"
 #include "thparse.h"
 #include "therion.h"
+#include "thcheck.h"
 #include <stdio.h>
 
 #include <cstring>
@@ -144,6 +145,13 @@ void thexporter::export_db(class thdatabase * dp)
         dynamic_cast<thexpmap*>(ii->get())->parse_projection(dp);
     }
   }    
+
+  // in check mode nothing is exported
+  if (thcheck_mode) {
+    for (auto & xp : this->xlist)
+      xp->check_db(dp);
+    return;
+  }
 
   // exportujeme  
   for(ii = this->xlist.begin(); ii != this->xlist.end(); ii++) {

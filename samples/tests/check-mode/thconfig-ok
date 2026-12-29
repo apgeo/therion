@@ -1,0 +1,37 @@
+source cave.th
+
+# none of the folders exists, and none may be created
+export map -projection plan -o new-map/map.pdf
+export map -projection extended -o new-map/map.svg
+export map -projection plan -o new-map/map.xhtml
+export map -projection plan -o new-map/map.xvi
+export map -projection plan -o new-map/map.th2
+export map -projection plan -o new-map/map.3d
+export map -projection plan -o new-map/map.kml
+export map -projection plan -o new-map/map.dxf
+export map -projection plan -o new-map/map.bbox
+export map -projection plan -fmt esri -o new-shp/map
+export atlas -projection plan -o new-atlas/atlas.pdf
+export model -o new-model/model.lox
+export model -o new-model/model.plt
+export model -o new-model/model.3d
+export model -o new-model/model.wrl
+export model -o new-model/model.3dmf
+export model -o new-model/model.dxf
+export model -o new-model/model.kml
+export model -fmt esri -o new-shp/model
+export survey-list -o new-survey-list-html/list.html
+export survey-list -o new-survey-list-txt/list.txt
+export survey-list -o new-survey-list-dbf/list.dbf
+export survey-list -o new-survey-list-kml/list.kml
+export cave-list -o new-cave-list-html/list.html
+export cave-list -o new-cave-list-txt/list.txt
+export cave-list -o new-cave-list-dbf/list.dbf
+export cave-list -o new-cave-list-kml/list.kml
+export continuation-list -o new-continuation-list-html/list.html
+export continuation-list -o new-continuation-list-txt/list.txt
+export continuation-list -o new-continuation-list-dbf/list.dbf
+export continuation-list -o new-continuation-list-kml/list.kml
+export database -o new-database/database.sql
+export database -o new-database/database.csv
+system "cmake -E touch new-file"

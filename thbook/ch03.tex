@@ -816,7 +816,7 @@ The full syntax is
         [-s <source-file>] [-p <search-path>]
         [-b/--bezier]
         [-d] [-x] [--use-extern-libs]
-        [--diagnostics <file>] [<cfg-file>]|
+        [--check] [--diagnostics <file>] [<cfg-file>]|
 
 or
 
@@ -847,6 +847,27 @@ or
   Turn on debugging mode. The current implementation creates a
   temporary directory named |thTMPDIR| (in your system temporary
   directory) and does not delete any temporary files.
+
+* \NEW{6.4.3}|--check| =
+        Only check the data: read and process the configuration file and all
+        source files, but do not export anything. \MP\ and \TeX\ are not run
+        and need not be installed, |system| commands are not run, and no file
+        or folder is created, except the log file (see |-L| and |-l|) and the
+        file given with |--diagnostics|. The last line of the output, also with
+        |-q|, gives the number of errors and warnings. Therion ends with
+        a non-zero exit status if there was an error. |--check| can't be
+        combined with |-d|, |-b| and the |--print-...| options.
+
+        A run with |--check| that reports no error does not mean that the
+        export will succeed. It does not find:
+
+  \list
+  * problems which appear only while the output files are made: a scrap that is
+    too large for the map scale, errors in \MP\ or \TeX\ code of a layout,
+    a file that can't be written. The same is true for warnings, for example
+    about an invalid scrap outline;
+  * more than one error: as always, Therion stops at the first one.
+  \endlist
 
 * \NEW{6.4.2}|--diagnostics <file>| =
         Write all warnings and errors of the run into the given file as

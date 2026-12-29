@@ -238,6 +238,20 @@ class thexpmodel : public thexport {
    */
    
   void process_db(class thdatabase * dbp) override;
+
+
+  /**
+   * Process the exported data without writing them.
+   */
+   
+  void check_db(class thdatabase * dbp) override;
+
+
+  /**
+   * Set format, if not specified, by the output file name.
+   */
+   
+  void set_default_format();
   
 };
 

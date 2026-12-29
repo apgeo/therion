@@ -39,6 +39,7 @@
 #include "thdatabase.h"
 #include "thlog.h"
 #include "thdiag.h"
+#include "thcheck.h"
 
 #include <Magick++/Functions.h>
 
@@ -52,7 +53,7 @@ const char * thhelp_text =
       "\ntherion [-q] [-L] [-l log-file]\n"
       "\t[-s source-file] [-p search-path]\n"
       "\t[-b|--bezier]\n"
-      "\t[-d] [-x] [--diagnostics <file>] [cfg-file]\n\n"
+      "\t[-d] [-x] [--check] [--diagnostics <file>] [cfg-file]\n\n"
       "therion [-h|--help]\n"
       "        [-v|--version]\n"
       "        [--print-encodings]\n"
@@ -264,6 +265,9 @@ int main(int argc, char * argv[]) {
 //#ifdef THMSVC
 //    getchar();
 //#endif
+
+    if (thcheck_mode)
+      thcheck_finish();
 
     // write diagnostics file
     get_thdiag().write(false);

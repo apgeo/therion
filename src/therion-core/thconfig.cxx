@@ -28,6 +28,7 @@
 
 #include "thconfig.h"
 #include "therion.h"
+#include "thcheck.h"
 #include "thlang.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -889,7 +890,7 @@ void thconfig::export_data()
 
 void thconfig::xth_save()
 {
-  if (this->generate_xthcfg) {
+  if (this->generate_xthcfg && !thcheck_mode) {
 
 #ifdef THDEBUG
     thprint("\nwriting xtherion file -- .xtherion.dat\n");

@@ -1,0 +1,7 @@
+{
+  "format": "therion-diagnostics",
+  "format_version": 1,
+  "therion": "VERSION",
+  "status": "ok",
+  "diagnostics": []
+}

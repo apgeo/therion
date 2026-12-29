@@ -166,9 +166,8 @@ void thexpmodel::dump_body(FILE * xf)
 }
 
 
-void thexpmodel::process_db(class thdatabase * dbp) 
+void thexpmodel::set_default_format()
 {
- this->db = dbp;
  if (this->format == TT_EXPMODEL_FMT_UNKNOWN) {
     this->format = TT_EXPMODEL_FMT_LOCH;
     set_format_by_extension(".plt", TT_EXPMODEL_FMT_COMPASS);
@@ -181,6 +180,43 @@ void thexpmodel::process_db(class thdatabase * dbp)
     set_format_by_extension(".shp", TT_EXPMODEL_FMT_SHP);
     set_format_by_extension(".kml", TT_EXPMODEL_FMT_KML);
   }  
+}
+
+
+void thexpmodel::check_db(class thdatabase * dbp)
+{
+  this->set_default_format();
+  // scraps are used to make walls
+  const thdb2dprjpr prjid = dbp->db2d.parse_projection("plan",false);
+  if (((this->wallsrc & TT_WSRC_MAPS) != 0) && (!prjid.newprj)) {
+    switch (this->format) {
+      case TT_EXPMODEL_FMT_LOCH:
+      case TT_EXPMODEL_FMT_SHP:
+        if ((this->items & TT_EXPMODEL_ITEM_WALLS) == 0)
+          break;
+        [[fallthrough]];
+      case TT_EXPMODEL_FMT_3DMF:
+      case TT_EXPMODEL_FMT_VRML:
+      case TT_EXPMODEL_FMT_DXF:
+        dbp->db2d.process_projection(prjid.prj);
+        break;
+    }
+  }
+  // files with scans are read when they are exported
+  if ((this->format == TT_EXPMODEL_FMT_LOCH) && ((this->items & TT_EXPMODEL_ITEM_WALLS) != 0) &&
+      ((this->wallsrc & TT_WSRC_SCANS) != 0)) {
+    for (auto & obj : dbp->object_list) {
+      if ((obj->get_class_id() == TT_SCAN_CMD) && obj->fsptr->is_selected())
+        dynamic_cast<thscan*>(obj.get())->get_3d();
+    }
+  }
+}
+
+
+void thexpmodel::process_db(class thdatabase * dbp) 
+{
+  this->db = dbp;
+  this->set_default_format();
   switch (this->format) {
     case TT_EXPMODEL_FMT_LOCH:
       this->export_lox_file(dbp);

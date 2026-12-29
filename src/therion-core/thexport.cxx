@@ -33,6 +33,7 @@
 #include "thcs.h"
 #include "thparse.h"
 #include "icase.h"
+#include "thcheck.h"
 #include <stdio.h>
 #include <algorithm>
 #include <array>
@@ -142,6 +143,11 @@ void thexport::dump_body(FILE * xf)
 }
 
 
+void thexport::check_db(class thdatabase * /*dbp*/)
+{
+}
+
+
 const char * thexport::get_output(const char * defname)
 {
   static std::string outptfname;
@@ -158,7 +164,7 @@ const char * thexport::get_output(const char * defname)
   // `exports' folder that git did not keep). On failure, the export reports
   // that it can't open the file, as before.
   const auto folder = std::filesystem::path(outptfname).parent_path();
-  if (!folder.empty()) {
+  if (!folder.empty() && !thcheck_mode) {
     std::error_code ec;
     std::filesystem::create_directories(folder, ec);
   }
