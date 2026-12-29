@@ -50,6 +50,20 @@ struct thdb1d_loop_leg {
   bool reverse = {};
 };
 
+/**
+ * Misclosure of a loop or traverse as a multiple of the expected one.
+ *
+ * This is what cavern writes to .3d and .err files (see img_write_errors in
+ * img.h): the total, horizontal and vertical misclosure divided by its
+ * standard deviation.
+ */
+
+struct thdb1d_misclosure {
+  double E = {}, H = {}, V = {};
+  thdb1d_misclosure() = default;
+  thdb1d_misclosure(double dx, double dy, double dz, double var_x, double var_y, double var_z);
+};
+
 struct thdb1d_loop {
   thdb1d_loop_leg * first_leg = {}, * last_leg = {};
   class thdb1ds * from = {}, * to = {};
@@ -57,6 +71,7 @@ struct thdb1d_loop {
   unsigned long id = {};
   bool open = {};
   double err_dx = {}, err_dy = {}, err_dz = {}, err_length = {}, src_length = {}, err = {};
+  thdb1d_misclosure misclosure;
 };
 
 struct thdb1d_traverse {

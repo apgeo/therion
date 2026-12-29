@@ -47,6 +47,7 @@
 #include "thfilehandle.h"
 #include "thparse.h"
 #include "therion.h"
+#include <algorithm>
 #include <filesystem>
 
 #include <cstring>
@@ -213,6 +214,14 @@ void thexpmodel::process_db(class thdatabase * dbp)
 }
 
 
+static void thexpmodel_write_3d_errors(img * pimg, unsigned long nlegs, double length, double E, double H, double V)
+{
+  // the file stores hundredths in 32-bit integers
+  const auto limit = [](double x) { return thisnan(x) ? 0.0 : std::min(x, 1e6); };
+  img_write_errors(pimg, int(nlegs), limit(length), limit(E), limit(H), limit(V));
+}
+
+
 void thexpmodel::export_3d_file(class thdatabase * dbp)
 {
 
@@ -260,6 +269,17 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
   int * s_exp = new int [nstat], * cis_exp, leg_flag, x_exp;
   cis_exp = s_exp; 
   bool is_surface, is_duplicate, is_splay, newtraverse;
+  double clength = 0.0;  // length of cnlegs, a traverse may be written in several parts
+  const auto write_errors = [&]() {
+    if (cnlegs == 0)
+      return;
+    if (check_traverses) {
+      if (last_traverse != NULL)
+        thexpmodel_write_3d_errors(pimg, cnlegs, clength, last_traverse->E, last_traverse->H, last_traverse->V);
+    } else if (last_loop != NULL) {
+      thexpmodel_write_3d_errors(pimg, cnlegs, clength, last_loop->misclosure.E, last_loop->misclosure.H, last_loop->misclosure.V);
+    }
+  };
   for(i = 0; i < nstat; i++, *cis_exp = 0, cis_exp++);
   for(i = 0; i < nlegs; i++, tlegs++) {
     if ((*tlegs)->survey->is_selected()) {
@@ -300,18 +320,11 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
         if ((*tlegs)->leg->loop != last_loop) newtraverse = true;
       }
       if (newtraverse) {
-        if (check_traverses) {
-          if ((cnlegs > 0) && (last_traverse != NULL)) {
-            img_write_errors(pimg, cnlegs, last_traverse->src_length, last_traverse->E, last_traverse->H, last_traverse->V);
-          }
-        } else {
-          if ((cnlegs > 0) && (last_loop != NULL)) {
-            img_write_errors(pimg, cnlegs, last_loop->src_length, last_loop->err, last_loop->err, last_loop->err);
-          }
-        }
+        write_errors();
         img_write_item(pimg, img_MOVE, 0, NULL, 
           dbp->db1d.station_vec[cur_st].x, dbp->db1d.station_vec[cur_st].y, dbp->db1d.station_vec[cur_st].z);
         cnlegs = 0;
+        clength = 0.0;
       }
       last_st = dbp->db1d.station_vec[((*tlegs)->reverse ? (*tlegs)->leg->from.id : (*tlegs)->leg->to.id) - 1].uid - 1;
       if (is_surface)
@@ -330,10 +343,12 @@ void thexpmodel::export_3d_file(class thdatabase * dbp)
       img_write_item(pimg, img_LINE, leg_flag, (*tlegs)->survey->get_reverse_full_name(),
           dbp->db1d.station_vec[last_st].x, dbp->db1d.station_vec[last_st].y, dbp->db1d.station_vec[last_st].z);
       cnlegs++;
+      clength += (*tlegs)->leg->total_length;
       last_loop = (*tlegs)->leg->loop;
       last_traverse = (*tlegs)->leg->traverse;
     }
   }
+  write_errors();
 
   cis_exp = s_exp;
   std::string stnbuf;

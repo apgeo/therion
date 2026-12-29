@@ -32,7 +32,10 @@
 #include <stdio.h>
 #include "thdataleg.h"
 #include "thobjectsrc.h"
+#include <array>
 #include <map>
+#include <set>
+#include <vector>
 
 
 typedef std::map < unsigned long, thobjectsrc * > thsvxctrl_src_maptype;  ///< Source map type.
@@ -54,6 +57,16 @@ constexpr bool thsvx_flags_changed(int lhs, int rhs) noexcept
 
 
 /**
+ * Traverse with its misclosure from the .3d file of cavern.
+ */
+
+struct thsvx_traverse {
+  std::vector<std::array<double, 3>> points;
+  double length = 0.0, E = 0.0, H = 0.0, V = 0.0;
+};
+
+
+/**
  * Survex controller.
  */
  
@@ -68,6 +81,13 @@ class thsvxctrl {
   thsvxctrl_src_maptype src_map;
   
   FILE * svxf = nullptr;
+
+  thdataleg * last_leg = nullptr;  ///< Last leg that cavern can average with the next one.
+  std::vector<std::vector<thdataleg *>> readings;  ///< Legs averaged by cavern.
+  std::map<const thdataleg *, size_t> repeated_legs;  ///< Index of the leg in readings.
+
+  std::map<std::array<double, 3>, std::set<unsigned long>> stations;  ///< Station uids by position in the .3d file.
+  std::map<unsigned long, std::array<double, 3>> positions;  ///< Position by station uid.
   
   void write_survey_leg(thdataleg * legp);
   
@@ -77,7 +97,7 @@ class thsvxctrl {
   
   void transcript_log_file(class thdatabase * dbp, const char * lfnm);
 
-  void load_err_file(class thdatabase * dbp, const char * lfnm);
+  void load_traverse(class thdatabase * dbp, const thsvx_traverse & svxt);
 
   public:  
   

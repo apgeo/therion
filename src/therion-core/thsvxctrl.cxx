@@ -44,6 +44,8 @@
 
 #include <cstring>
 #include <format>
+#include <algorithm>
+#include <cmath>
 #include <math.h>
 #include <string>
 #include <fstream>
@@ -273,6 +275,22 @@ void thsvxctrl::write_survey_leg(thdataleg * legp)
   fprintf(this->svxf, "\n");
   this->svxf_ln++;
   this->pdl = *legp;
+
+  // cavern averages consecutive readings of the same leg
+  if ((legp->data_type != TT_DATATYPE_NOSURVEY) && (legp->from.id != legp->to.id)) {
+    const thdataleg * last = this->last_leg;
+    if ((last != nullptr) &&
+        ((last->direction ? last->from.id : last->to.id) == (legp->direction ? legp->from.id : legp->to.id)) &&
+        ((last->direction ? last->to.id : last->from.id) == (legp->direction ? legp->to.id : legp->from.id))) {
+      if (this->repeated_legs.count(last) == 0) {
+        this->repeated_legs[last] = this->readings.size();
+        this->readings.push_back({this->last_leg});
+      }
+      this->repeated_legs[legp] = this->readings.size() - 1;
+      this->readings.back().push_back(legp);
+    }
+    this->last_leg = legp;
+  }
 }
 
 void thsvxctrl::write_survey_fix(thdatafix * fixp)
@@ -281,6 +299,7 @@ void thsvxctrl::write_survey_fix(thdatafix * fixp)
     fprintf(this->svxf,"*fix\t%ld\t%f\t%f\t%f",fixp->station.id,
       fixp->x,fixp->y,fixp->z);
     if (!(thisnan(fixp->sdx))) {
+      this->last_leg = nullptr;
       fprintf(this->svxf,"\t%f\t%f\t%f",fixp->sdx,fixp->sdy,fixp->sdz);
       if (!(thisnan(fixp->cxy)))
         fprintf(this->svxf,"\t%f\t%f\t%f",fixp->cxy,fixp->cyz,fixp->cxz);
@@ -376,6 +395,7 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
             this->svxf_ln++;
           }
           fprintf(this->svxf,"*equate");
+          this->last_leg = nullptr;
           this->src_map[this->svxf_ln] = &(eqi->srcf);
           last_e = eqi->eqid;
         }
@@ -413,23 +433,34 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
 
   if (retcode != EXIT_SUCCESS)
     throw thexception(std::format("cavern exit code -- {}", retcode));
-  else
-    this->load_err_file(dbp, thtmp.get_file_name("data.err"));
 
 
   // read coordinates from 3D file
-  img_point imgpt;
+  img_point imgpt = {};
   int result;
   unsigned long ss;
   thdb1ds * stp;
+  thsvx_traverse svxt;
+  std::vector<thsvx_traverse> traverses;
   img* pimg = img_open(thtmp.get_file_name("data.3d"));
   if (pimg == NULL)
     throw thexception("can't open cavern output");
   do {
     result = img_read_item(pimg, &imgpt);
+    const std::array<double, 3> point = {imgpt.x, imgpt.y, imgpt.z};
     switch (result) {
       case img_MOVE:
+        svxt.points = {point};
+        break;
       case img_LINE:
+        svxt.points.push_back(point);
+        break;
+      case img_ERROR_INFO:
+        svxt.length = pimg->length;
+        svxt.E = pimg->E;
+        svxt.H = pimg->H;
+        svxt.V = pimg->V;
+        traverses.push_back(svxt);
         break;
       case img_LABEL:
         if (sscanf(pimg->label,"%lu",&ss) != 0) {
@@ -437,6 +468,8 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
           stp->x = imgpt.x;
           stp->y = imgpt.y;
           stp->z = imgpt.z;
+          this->stations[point].insert(stp->uid);
+          this->positions[stp->uid] = point;
         }
         break;
       case img_BAD:
@@ -446,6 +479,11 @@ void thsvxctrl::process_survey_data(class thdatabase * dbp)
     }
   } while (result != img_STOP);
   img_close(pimg);
+
+  // now all the stations are known
+  std::stable_sort(traverses.begin(), traverses.end(), [](const auto & a, const auto & b) { return a.E < b.E; });
+  for (const auto & t : traverses)
+    this->load_traverse(dbp, t);
 
     
 //  svxcom = "\"";
@@ -698,97 +736,103 @@ void thsvxctrl::transcript_log_file(class thdatabase * dbp, const char * lfnm)
   thlog("#################### end of cavern log file ####################\n");
 }
 
-void thsvxctrl::load_err_file(class thdatabase * dbp, const char * lfnm) {
+/**
+ * Length and misclosure of a leg, cavern averages all its readings.
+ */
 
-	std::string line;
-	std::ifstream infile(lfnm);
-	thmbuffer b;
-	unsigned long sf, st, prev_st, nst;
-	long i;
-
-	while(std::getline(infile, line)) {
-
-		thsplit_args(&b, line.c_str());
-		thdb1d_traverse t = {}, * ct;
-		thdb1d_loop_leg l;
-		thdb1d_loop_leg * cl;
-		thdb1d_tree_node * cn;
-		thdb1d_tree_arrow * ca;
-		bool has_legs;
-		has_legs = false;
-		nst = 0;
-		cl = NULL;
-		prev_st = 0;
-
-		i = 0;
-		if (b.get_size() > 2) {
-			i = 0;
-			while (i < b.get_size()) {
-			  st = 0;
-			  sscanf(b.get_buffer()[i], "%lu", &st);
-				if (st > 0) {
-					nst++;
-					if (nst == 1) {
-						sf = st;
-						t.first_leg = NULL;
-						t.last_leg = NULL;
-						t.from = & (dbp->db1d.station_vec[sf-1]);
-						t.nlegs = 0;
-						prev_st = sf;
-						cl = NULL;
-					} else {
-						t.to = & (dbp->db1d.station_vec[st-1]);
-						if (strcmp(b.get_buffer()[i-1],"-") == 0) {
-							has_legs = true;
-							l.prev_leg = cl;
-							l.next_leg = NULL;
-							l.leg = NULL;
-							l.reverse = false; //TODO
-							// find appropriate leg
-							cn = &(dbp->db1d.tree_nodes[dbp->db1d.station_vec[prev_st-1].uid - 1]);
-							for(ca = cn->first_arrow; ca != NULL; ca = ca->next_arrow) {
-								if (ca->end_node->uid == dbp->db1d.station_vec[st-1].uid) {
-									l.leg = ca->leg->leg;
-									l.reverse = ca->leg->reverse;
-									break;
-								}
-							}
-							if (l.leg != NULL) {
-								cl = &(*dbp->db1d.loop_leg_list.insert(dbp->db1d.loop_leg_list.end(), l));
-								if (t.nlegs == 0) {
-									t.first_leg = cl;
-								}
-								if (cl->prev_leg != NULL) {
-									cl->prev_leg->next_leg = cl;
-								}
-								t.last_leg = cl;
-								t.nlegs++;
-							}
-							else {
-//								thprint("LEG not found!!!\n");
-							}
-						}
-						prev_st = st;
-					}
-				}
-				i++;
-			}
-		}
-		if (has_legs) {
-			t.id = dbp->db1d.traverse_list.size() + 1;
-			// TODO: read original length
-			std::getline(infile, line);
-			// read E
-			std::getline(infile, line);
-			sscanf(line.c_str(), "%lf", &t.E);
-			// TODO: read H, V
-			std::getline(infile, line);
-			ct = &(*dbp->db1d.traverse_list.insert(dbp->db1d.traverse_list.end(), t));
-			for(cl = ct->first_leg; cl != NULL; cl = cl->next_leg) {
-				cl->leg->traverse = ct;
-			}
-		}
-	}
+struct thsvxctrl_leg_error {
+  double length = 0.0, E = 0.0;
+  thsvxctrl_leg_error() = default;
+  thsvxctrl_leg_error(const thdb1d_station_vec_type & station_vec, const std::vector<thdataleg *> & readings)
+  {
+    const thdb1ds & from = station_vec[readings[0]->from.id - 1], & to = station_vec[readings[0]->to.id - 1];
+    const double n = double(readings.size());
+    double dx = 0.0, dy = 0.0, dz = 0.0, var_x = 0.0, var_y = 0.0, var_z = 0.0;
+    for (const thdataleg * leg : readings) {
+      dx += leg->total_dx / n;
+      dy += leg->total_dy / n;
+      dz += leg->total_dz / n;
+      var_x += leg->total_sdx / n;
+      var_y += leg->total_sdy / n;
+      var_z += leg->total_sdz / n;
+    }
+    this->length = std::hypot(dx, dy, dz);
+    this->E = thdb1d_misclosure(to.x - from.x - dx, to.y - from.y - dy, to.z - from.z - dz, var_x, var_y, var_z).E;
+  }
+};
 
 
+void thsvxctrl::load_traverse(class thdatabase * dbp, const thsvx_traverse & svxt)
+{
+  thdb1d & db1d = dbp->db1d;
+  thdb1d_traverse * t = NULL;
+
+  for (size_t i = 1; i < svxt.points.size(); i++) {
+    const auto to = this->stations.find(svxt.points[i]);
+    if (to == this->stations.end())
+      continue;
+    // A traverse can start in a fixed point with standard deviations, which is
+    // not the position of its station. The closest one is used then.
+    const auto & from = svxt.points[i - 1];
+    const bool any_from = (i == 1) && (this->stations.count(from) == 0);
+
+    // A leg is only in one traverse, so those already assigned are skipped. If
+    // there is still a choice of legs between the same points, each of them is a
+    // traverse. Take the one with the length of this traverse. Traverses come
+    // sorted by misclosure, so of legs with the same length take the one with
+    // the smallest misclosure.
+    thdb1d_loop_leg l;
+    std::vector<thdataleg *> l_readings;
+    double l_dist = 0.0, l_err = 0.0;
+    bool l_length = false;
+    for (const unsigned long uid : to->second) {
+      for (const thdb1d_tree_arrow * ca = db1d.tree_nodes[uid - 1].first_arrow; ca != NULL; ca = ca->next_arrow) {
+        thdataleg * leg = ca->leg->leg;
+        const auto pos = this->positions.find(ca->end_node->uid);
+        if ((leg->traverse != NULL) || (leg->data_type == TT_DATATYPE_NOSURVEY) || (pos == this->positions.end()))
+          continue;
+        const double dist = std::hypot(pos->second[0] - from[0], pos->second[1] - from[1], pos->second[2] - from[2]);
+        if ((dist > 0.0) && !any_from)
+          continue;
+        std::vector<thdataleg *> leg_readings = {leg};
+        const auto rep = this->repeated_legs.find(leg);
+        if (rep != this->repeated_legs.end())
+          leg_readings = this->readings[rep->second];
+        const thsvxctrl_leg_error err(db1d.station_vec, leg_readings);
+        const bool length = std::fabs(err.length - svxt.length) < 0.006; // it is rounded to 0.01
+        if ((l.leg == NULL) || (dist < l_dist) || ((dist == l_dist) &&
+            ((length && !l_length) || ((length == l_length) && (err.E < l_err))))) {
+          l.leg = leg;
+          l.reverse = (db1d.station_vec[leg->from.id - 1].uid == uid);
+          l_readings = leg_readings;
+          l_dist = dist;
+          l_err = err.E;
+          l_length = length;
+        }
+      }
+    }
+    if (l.leg == NULL)
+      continue;
+
+    if (t == NULL) {
+      t = &(*db1d.traverse_list.insert(db1d.traverse_list.end(), thdb1d_traverse{}));
+      t->id = db1d.traverse_list.size();
+      t->from = &(db1d.station_vec[(l.reverse ? l.leg->to.id : l.leg->from.id) - 1]);
+      t->src_length = svxt.length;
+      t->E = svxt.E;
+      t->H = svxt.H;
+      t->V = svxt.V;
+    }
+    l.prev_leg = t->last_leg;
+    thdb1d_loop_leg * cl = &(*db1d.loop_leg_list.insert(db1d.loop_leg_list.end(), l));
+    if (t->last_leg == NULL)
+      t->first_leg = cl;
+    else
+      t->last_leg->next_leg = cl;
+    t->last_leg = cl;
+    t->nlegs++;
+    t->to = &(db1d.station_vec[(l.reverse ? l.leg->from.id : l.leg->to.id) - 1]);
+    for (thdataleg * leg : l_readings)
+      leg->traverse = t;
+  }
 }

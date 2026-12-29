@@ -2165,6 +2165,16 @@ void thdb1d::find_loops()
     
 }
 
+thdb1d_misclosure::thdb1d_misclosure(double dx, double dy, double dz, double var_x, double var_y, double var_z)
+{
+  // a rounding error is not a misclosure, even if none is expected (plumbs)
+  const auto ratio = [](double err, double var) { return err > 1e-6 ? err / sqrt(var) : 0.0; };
+  this->E = ratio(std::hypot(std::hypot(dx, dy), dz), var_x + var_y + var_z);
+  this->H = ratio(std::hypot(dx, dy), var_x + var_y);
+  this->V = ratio(fabs(dz), var_z);
+}
+
+
 void thdb1d::close_loops()
 {
 
@@ -2314,6 +2324,7 @@ void thdb1d::close_loops()
         li->err_dy = dst_dy - src_dy;
         li->err_dz = dst_dz - src_dz;
         li->err_length = sqrt(li->err_dx * li->err_dx + li->err_dy * li->err_dy + li->err_dz * li->err_dz);
+        li->misclosure = thdb1d_misclosure(li->err_dx, li->err_dy, li->err_dz, sum_sdx, sum_sdy, sum_sdz);
         if (sum_length > 0.0) {
           li->err = 100.0 * (li->err_length / sum_length);
           avg_error += sumlegs * li->err;

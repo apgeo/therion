@@ -1,5 +1,12 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * bugs fixed:
+   - Survex .3d export: fix loop errors, so that Aven can colour by horizontal
+     and vertical error; these were 0 with loop closure by Survex; with
+     Therion's own loop closure all values were the relative error in percent,
+     now they are ratios to the expected error, as cavern writes them; some
+     shots of loops had no error [#241]
 
 --------------------------------------------------------------------------------
 
