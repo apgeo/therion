@@ -597,7 +597,7 @@ std::string thdecode_mp(std::string_view src)
     if (static_cast<unsigned char>(c) < 32) {
       result += ' ';
     } else if (c == '"') {
-      result += "\"&dtto&\"";
+      result += "\"&ditto&\"";
     } else {
       result += c;
     }

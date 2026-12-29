@@ -1,0 +1,29 @@
+encoding  utf-8
+
+source data.th
+
+# Quotation marks in the attributes of an object and of a scrap. The point is
+# drawn as a green dot when both values arrive unchanged in MetaPost, as a red
+# one otherwise.
+
+layout l
+  scale 1 500
+  map-header 0 0 off
+  symbol-hide group all
+  symbol-show point u:check
+  code metapost
+    def p_u_check (expr pos,theta,sc,al) =
+      T:=identity shifted pos;
+      thfill fullcircle scaled .5u withcolor
+        if (ATTR_note = ("a " & ditto & "quoted" & ditto & " word"))
+          and (ATTR_place = (ditto & "upper" & ditto & " level")): green
+        else: red
+        fi;
+    enddef;
+    initsymbol("p_u_check");
+  endcode
+endlayout
+
+select s1@test
+
+export map -layout l -o map.svg

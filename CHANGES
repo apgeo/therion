@@ -1,5 +1,8 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * bugs fixed:
+   - MetaPost fails when an attribute value contains a quotation mark
 
 --------------------------------------------------------------------------------
 
