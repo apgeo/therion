@@ -1,5 +1,9 @@
 Therion 6.4.3 (in progress):
 
+therion:
+ * bugs fixed:
+   - Compass .plt export: left and right passage dimensions are mirrored for
+     shots exported against the direction in which they were measured
 
 --------------------------------------------------------------------------------
 

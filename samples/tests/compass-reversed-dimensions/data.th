@@ -1,0 +1,23 @@
+encoding utf-8
+
+# Left and right passage dimensions in the Compass .plt export. The centreline
+# is written from station 1 to station 5.
+
+survey test
+
+  centreline
+    fix 1 100 200 300
+    data normal from to length compass clino left right up down
+
+    1 2 10 0 0 [1 1.5] [2 2.5] [3 3.5] [4 4.5]
+
+    # measured from 3 to 2, so left and right of station 3 have to be swapped
+    3 2 10 180 0 [6 2.5] [7 1.5] [8 3.5] [9 4.5]
+
+    # pitch measured from the bottom: left is to the west either way
+    4 3 10 0 90 [1.2 1] [2.2 2] [3.2 3] [4.2 4]
+
+    4 5 10 0 0 [1 1.1] [2 2.1] [3 3.1] [4 4.1]
+  endcentreline
+
+endsurvey

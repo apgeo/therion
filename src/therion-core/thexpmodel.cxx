@@ -49,8 +49,10 @@
 #include "therion.h"
 #include <filesystem>
 
+#include <cmath>
 #include <cstring>
 #include <format>
+#include <utility>
 
 thexpmodel::thexpmodel() {
   this->format = TT_EXPMODEL_FMT_UNKNOWN;
@@ -77,6 +79,28 @@ int thexpmodel::get_survex_style(int data_type)
     default:
       return img_STYLE_NORMAL;
   }
+}
+
+// A vertical shot has no direction to the left or right of it: Therion's passage
+// walls take left and right from the bearing (north, if not given), whichever
+// way the shot is drawn.
+static bool is_vertical(const thdataleg & leg)
+{
+  return std::hypot(leg.total_dx, leg.total_dy) < 0.005;
+}
+
+thexpmodel_dims thexpmodel::get_leg_dims(const thdb1dl & l, bool at_end)
+{
+  const thdataleg & leg = *l.leg;
+  thexpmodel_dims dims;
+  if (l.reverse != at_end)
+    dims = {leg.to_left, leg.to_right, leg.to_up, leg.to_down};
+  else
+    dims = {leg.from_left, leg.from_right, leg.from_up, leg.from_down};
+  // left and right are given in the direction of the shot
+  if (l.reverse && !is_vertical(leg))
+    std::swap(dims.left, dims.right);
+  return dims;
 }
 
 void thexpmodel::parse_options(int & argx, int nargs, char ** args)
@@ -458,8 +482,10 @@ if (var > max) max = var
 strncpy(station_name,dbp->db1d.station_vec[stid].name,8); \
 station_name[8] = 0
 
-#define exppltdim(ffd,ttd) (((*tlegs)->reverse ? thisnan((*tlegs)->leg->ffd) : thisnan((*tlegs)->leg->ttd)) ? -9999.0 : toft((*tlegs)->reverse ? (*tlegs)->leg->ffd : (*tlegs)->leg->ttd))
+#define exppltdim(dim) (thisnan(dim) ? -9999.0 : toft(dim))
   
+  thexpmodel_dims dims;
+
   // now let's print header
   fprintf(pltf,"Z\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n\n",toft(ymin),toft(ymax),toft(xmin),toft(xmax),toft(zmin),toft(zmax));
   fprintf(pltf,"STHERION\n");
@@ -471,26 +497,28 @@ station_name[8] = 0
       cur_st = dbp->db1d.station_vec[((*tlegs)->reverse ? (*tlegs)->leg->to.id : (*tlegs)->leg->from.id) - 1].uid - 1;
       if (cur_st != last_st) {
         copy_station_name(cur_st);
+        dims = get_leg_dims(**tlegs, false);
         fprintf(pltf,"M\t%.2f\t%.2f\t%.2f\tS%s\tP\t%.2f\t%.2f\t%.2f\t%.2f\n",
           toft(dbp->db1d.station_vec[cur_st].y), toft(dbp->db1d.station_vec[cur_st].x), 
           toft(dbp->db1d.station_vec[cur_st].z),station_name,
-          exppltdim(to_left, from_left), 
-          exppltdim(to_up, from_up), 
-          exppltdim(to_down, from_down), 
-          exppltdim(to_right, from_right));
+          exppltdim(dims.left), 
+          exppltdim(dims.up), 
+          exppltdim(dims.down), 
+          exppltdim(dims.right));
 //          toft(dbp->db1d.station_vec[cur_st].z - avz),station_name);
       }
       last_st = dbp->db1d.station_vec[((*tlegs)->reverse ? (*tlegs)->leg->from.id : (*tlegs)->leg->to.id) - 1].uid - 1;
       copy_station_name(last_st);
       if (strcmp(station_name,"VA09") == 0) 
         fflush(pltf);
+      dims = get_leg_dims(**tlegs, true);
       fprintf(pltf,"D\t%.2f\t%.2f\t%.2f\tS%s\tP\t%.2f\t%.2f\t%.2f\t%.2f\n",
         toft(dbp->db1d.station_vec[last_st].y), toft(dbp->db1d.station_vec[last_st].x), 
         toft(dbp->db1d.station_vec[last_st].z),station_name,
-        exppltdim(from_left, to_left), 
-        exppltdim(from_up, to_up), 
-        exppltdim(from_down, to_down), 
-        exppltdim(from_right, to_right));
+        exppltdim(dims.left), 
+        exppltdim(dims.up), 
+        exppltdim(dims.down), 
+        exppltdim(dims.right));
     }
   }
 

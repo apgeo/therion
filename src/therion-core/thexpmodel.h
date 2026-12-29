@@ -172,6 +172,17 @@ static const thstok thtt_expmodel_wallsrc[] = {
 
 
 /**
+ * Passage dimensions at one end of a shot, as seen by a viewer that draws the
+ * shots in the order and direction in which they are exported.
+ */
+
+struct thexpmodel_dims {
+  double left = {}, right = {}, up = {}, down = {};
+  bool operator==(const thexpmodel_dims & other) const = default;
+};
+
+
+/**
  * Main export class.
  */
  
@@ -185,6 +196,13 @@ class thexpmodel : public thexport {
   bool is_leg_exported(class thdb1dl * l); ///< Whether to export leg.
 
   static int get_survex_style(int data_type); ///< Return Survex style for a Therion leg type.
+
+  /**
+   * Return passage dimensions at the beginning or at the end of the shot,
+   * in the direction in which the shot is exported.
+   */
+
+  static thexpmodel_dims get_leg_dims(const class thdb1dl & leg, bool at_end);
 
   void export_3d_file(class thdatabase * dbp);  ///< Export survex 3d file.
   
