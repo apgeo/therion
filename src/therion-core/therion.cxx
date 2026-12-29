@@ -35,6 +35,7 @@
 #include "thlang.h"
 #include "thparse.h"
 #include "thlog.h"
+#include "thlogfile.h"
 
 #include <cstring>
 #include <format>
@@ -72,6 +73,21 @@ void thwarning(std::string_view message, [[maybe_unused]] const std::source_loca
   thprint2err(message);
   thprint2err("\n");
   therion_exit_state = 1;
+}
+
+void thwarning_list(const std::vector<std::string> & messages, const std::source_location loc)
+{
+  if (messages.empty())
+    return;
+  if (messages.size() == 1) {
+    thwarning(messages.front(), loc);
+    return;
+  }
+  thwarning(std::format("{} (and {} more{})", messages.front(), messages.size() - 1,
+    get_thlogfile().get_logging() ? ", see the log file" : ""), loc);
+  thlog(std::format("all {} warnings:\n", messages.size()));
+  for (const auto & message : messages)
+    thlog(std::format("  -- {}\n", message));
 }
 
 static void thprint_impl(const bool verbose, FILE* f, std::string_view msg)

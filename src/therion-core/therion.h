@@ -33,7 +33,9 @@
 #pragma once
 
 #include <source_location>
+#include <string>
 #include <string_view>
+#include <vector>
 
 /**
  * Report error.
@@ -48,6 +50,14 @@
  * Writes warning message to stderr.
  */
 void thwarning(std::string_view message, std::source_location loc = std::source_location::current());
+
+/**
+ * Report a group of similar warnings.
+ *
+ * Writes the first one and the number of the others to stderr, and lists all
+ * of them in the log file. For problems that may be frequent in one project.
+ */
+void thwarning_list(const std::vector<std::string> & messages, std::source_location loc = std::source_location::current());
 
 /**
  * Verbose mode id.

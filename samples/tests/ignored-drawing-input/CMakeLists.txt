@@ -1,0 +1,17 @@
+get_filename_component(SAMPLE_NAME ${CMAKE_CURRENT_SOURCE_DIR} NAME)
+
+# drawing input that can not be used must be reported, correct input must not
+therion_copy_files(survey.th)
+find_program(MPOST_EXECUTABLE mpost)
+
+# usage: therion_add_warning_test(<name> <regular expression for the warnings> <for no other warning>)
+function(therion_add_warning_test NAME PASS FAIL)
+    therion_copy_files(${NAME}.th2 thconfig-${NAME})
+    add_test(NAME samples-${SAMPLE_NAME}-${NAME}
+        COMMAND ${CMAKE_COMMAND} -DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR} -DTHERION=$<TARGET_FILE:therion>
+            -DNAME=${NAME} -P ${CMAKE_CURRENT_SOURCE_DIR}/run.cmake
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(samples-${SAMPLE_NAME}-${NAME} PROPERTIES
+        PASS_REGULAR_EXPRESSION "${PASS}"
+        FAIL_REGULAR_EXPRESSION "${FAIL};error --;CMake Error;AddressSanitizer;runtime error:")
+endfunction()
