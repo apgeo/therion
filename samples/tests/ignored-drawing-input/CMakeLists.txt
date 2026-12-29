@@ -36,3 +36,7 @@ if (MPOST_EXECUTABLE)
         "scraps.th2 \\[22\\] -- scrap without stations, placed at its drawing coordinates -- s3"
         "-- s[1245][\r\n]")
 endif()
+
+therion_add_warning_test(joins
+    "\\[55\\] -- join ignored, its point is already in another join -- a1 \\(and 1 more, see the log file\\).*all 2 warnings:.*\\[55\\].*\\[57\\] -- join ignored, less than two points"
+    "\\[(49|5[0-3])\\] -- join")

@@ -9,6 +9,8 @@ therion:
    scrap, no distance known, on top of the station)
  * warn about scraps without stations and joins in maps, they are placed at
    their drawing coordinates [#300]
+ * warn about joins that are not applied, because a point is already in another
+   join or because there are less than two points to join
 
 --------------------------------------------------------------------------------
 

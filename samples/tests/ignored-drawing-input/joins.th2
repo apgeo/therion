@@ -1,0 +1,57 @@
+encoding utf-8
+
+scrap j1 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  point 0 0 station -name 1@test
+  point 0 100 station -name 2@test
+  line wall -id a1
+    -10 0
+    -10 100
+  endline
+  line wall -id a2
+    10 100
+    10 0
+  endline
+endscrap
+
+scrap j2 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  point 0 100 station -name 2@test
+  point 100 100 station -name 3@test
+  line wall -id b1
+    -8 101
+    100 111
+  endline
+  line wall -id b2
+    100 90
+    12 91
+  endline
+endscrap
+
+scrap j3 -projection plan -scale [0 0 100 0 0 0 10 0 m]
+  point 100 100 station -name 3@test
+  point 200 100 station -name 4@test
+  line wall -id c1
+    102 112
+    200 110
+  endline
+  line border -id c2
+    30 110
+    40 110
+  endline
+  line border -id c4
+  endline
+  line border -id c3
+    9 103
+    40 120
+  endline
+endscrap
+
+# applied, the last one repeats the first
+join a1:end b1:0
+join a2:0 b2:end c3:0
+join a1:end b1:0
+join b1:end c1:0
+
+# a1 is already joined to b1
+join c2:0 a1:end
+# only one point, the other line is empty
+join c2:end c4

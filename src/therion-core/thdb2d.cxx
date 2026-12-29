@@ -2435,6 +2435,7 @@ void thdb2d::pp_process_joins(thdb2dprj * prj)
   int ccount;
   double mindst, cdst;
   unsigned long nactive;
+  std::vector<std::string> ignored;
 
   // find autojoin candidates
 	std::list<joincand> joincandlist;
@@ -2678,7 +2679,7 @@ void thdb2d::pp_process_joins(thdb2dprj * prj)
                 fse2->l2->id, fse2->lp2->point->xt, fse2->lp2->point->yt));
 #endif
             {
-              auto unique_tjptr = thdb.create<thjoin>(thobjectsrc());
+              auto unique_tjptr = thdb.create<thjoin>(jptr->source);
               tjptr = unique_tjptr.get();
               thdb.insert(std::move(unique_tjptr));
             }
@@ -2686,7 +2687,7 @@ void thdb2d::pp_process_joins(thdb2dprj * prj)
             tjptr->smooth = jptr->smooth;
             tjptr->proj_prev_join = jptr;
             {
-              auto unique_join = thdb.create<thjoin>(thobjectsrc());
+              auto unique_join = thdb.create<thjoin>(jptr->source);
               tjptr->proj_next_join = unique_join.get();
               thdb.insert(std::move(unique_join));
             }
@@ -2844,6 +2845,17 @@ void thdb2d::pp_process_joins(thdb2dprj * prj)
           prj->last_join_list = target_item;
         }
         target_item->point->join_item = target_item;
+      } else {
+        // a point can be in one join only, points of this join which are not
+        // in the same earlier join already stay where they are
+        for (ji = jptr->first_item; ji != NULL; ji = ji->next_item) {
+          if (ji->is_active && (ji->point->join_item != target_item->point->join_item)) {
+            if (jptr->source.line > 0)
+              ignored.push_back(std::format("{} -- join ignored, its point is already in another join -- {}", jptr->throw_source(),
+                (strlen(target_item->object->name) > 0) ? target_item->object->name : target_item->object->throw_source()));
+            break;
+          }
+        }
       }
       
       // teraz pridame itemy leziace okolo target
@@ -2873,9 +2885,12 @@ void thdb2d::pp_process_joins(thdb2dprj * prj)
           ccitem = ccitem->next_item;
       }      
     } // more than one active item, add join list
+    else if (jptr->first_item->object->get_class_id() != TT_SCRAP_CMD)
+      ignored.push_back(std::format("{} -- join ignored, less than two points to join", jptr->throw_source()));
 
     jptr = jptr->proj_next_join;
   }
+  thwarning_list(ignored);
 	
   // zredukuje viacnasobne joiny  
   
