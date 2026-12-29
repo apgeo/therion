@@ -1,0 +1,4 @@
+source survey.th
+source areas.th2
+
+export map -projection plan -output areas.svg

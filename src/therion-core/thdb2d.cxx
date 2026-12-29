@@ -475,12 +475,17 @@ void thdb2d::process_references()
 
   thwarning_list(short_lines);
   
+  tharea * areaptr;
+  std::vector<std::string> empty_areas;
   obi = this->db->object_list.begin();
   while (obi != this->db->object_list.end()) {
     if ((*obi)->fsptr != NULL) {
       switch ((*obi)->get_class_id()) {
         case TT_AREA_CMD:
-          this->process_area_references(dynamic_cast<tharea*>(obi->get()));
+          areaptr = dynamic_cast<tharea*>(obi->get());
+          this->process_area_references(areaptr);
+          if (areaptr->m_no_border)
+            empty_areas.push_back(std::format("{} -- area without border ignored", areaptr->throw_source()));
           break;
         case TT_POINT_CMD:
           this->process_point_references(dynamic_cast<thpoint*>(obi->get()));
@@ -497,6 +502,7 @@ void thdb2d::process_references()
     }
     obi++;
   }
+  thwarning_list(empty_areas);
 
 
   obi = this->db->object_list.begin();
@@ -523,6 +529,7 @@ void thdb2d::process_area_references(tharea * aptr)
 {
   thdb2dab* cbl = aptr->first_line;
   thdataobject * optr;
+  aptr->m_no_border = true;
   while (cbl != NULL) {  
     optr = this->db->get_object(cbl->name, aptr->fsptr);
 
@@ -555,6 +562,8 @@ void thdb2d::process_area_references(tharea * aptr)
         throw thexception(std::format("{} [{}] -- line outside of current scrap -- {}",
           cbl->source.name, cbl->source.line, cbl->name.name));
     }
+    if (cbl->line->first_point != NULL)
+      aptr->m_no_border = false;
     cbl = cbl->next_line;
   }
 }

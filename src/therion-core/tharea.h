@@ -130,6 +130,8 @@ class tharea : public th2ddataobject {
 
   std::unique_ptr<class thline> m_outline_line;
 
+  bool m_no_border = false; ///< Set if no border line has any points, the area can not be drawn.
+
   void insert_border_line(int npars, char ** pars);  ///< Insert border line.
 
   public:

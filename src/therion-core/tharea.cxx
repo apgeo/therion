@@ -220,7 +220,7 @@ bool tharea::export_mp(class thexpmapmpxs * out)
     macroid = this->context;
   if (!out->symset->is_assigned(macroid))
     return(false);
-  if (this->first_line == NULL)
+  if (this->m_no_border)
     return(false);
 
   if (out->file == NULL)

@@ -19,3 +19,10 @@ endfunction()
 therion_add_warning_test(lines
     "\\[10\\] -- line with less than two points ignored \\(and 2 more, see the log file\\).*all 3 warnings:.*\\[10\\].*\\[12\\].*\\[20\\]"
     "lines.th2 \\[(6|22)\\]")
+
+if (MPOST_EXECUTABLE)
+    # the drawn map is needed here: MetaPost fails on an area with no border points
+    therion_add_warning_test(areas
+        "\\[18\\] -- area without border ignored \\(and 1 more, see the log file\\).*all 2 warnings:.*\\[18\\].*\\[21\\]"
+        "areas.th2 \\[14\\]")
+endif()

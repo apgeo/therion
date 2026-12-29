@@ -3,6 +3,8 @@ Therion 6.4.3 (in progress):
 therion:
  * warn about lines with less than two points and list them in the log file;
    they were skipped silently
+ * warn about areas without border lines or without any border points; the
+   latter do not make MetaPost fail any more
 
 --------------------------------------------------------------------------------
 
