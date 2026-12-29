@@ -298,6 +298,7 @@ available translations, see |thlang/texts.txt| file.
     debug <on/all/first/second/scrap-names/station-names/off>
     geospatial <on/off>
     searchable-names <on/off>
+    station-bookmarks <off/all/entrances/continuations/comments>
     doc-author <string>
     doc-keywords <string>
     doc-subject <string>
@@ -611,6 +612,26 @@ endlayout|
     with names of 50 characters or 150\,000 with names of 15 characters). In such case export
     an atlas. Lua\TeX\ allows at most 131\,072 named destinations in the whole document,
     so an atlas doesn't help there.
+    (M, A; default: |off|)
+  * \NEW{6.4.3}|station-bookmarks <off/all/entrances/continuations/comments>| = add bookmarks
+    to the PDF, which open the map at the given place: |entrances| for stations with
+    the |entrance| flag and |entrance| points, |continuations| for stations with
+    the |continuation| flag and |continuation| points, |comments| for stations with a comment which
+    aren't listed in the previous selected groups. Use brackets to select more groups,
+    e.g.\ |[entrances comments]|.
+
+    The bookmark of a station consists of its comment and full name; of equated stations,
+    the one with a comment is used. The bookmark of a point consists
+    of its text (or its type if it has no text) and the full name of the nearest station. The name
+    is left out if this station has no bookmark and |searchable-names| is off. If
+    the nearest station is from the same group, less than 4 cm away and on the same page,
+    the point has no bookmark; its text is added to the bookmark of the station.
+
+    This option doesn't depend on |searchable-names| and |symbol-hide|. It doesn't
+    influence the bookmarks for pages, which are always present in an atlas.
+
+    Caution: names, positions and comments of the listed stations and positions and texts of the
+    listed points can be read from the PDF, even if they aren't drawn in the map.
     (M, A; default: |off|)
   * |doc-author <string>| = set document author (M, A)
   * |doc-keywords <string>| = set document keywords (M, A)

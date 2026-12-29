@@ -84,8 +84,17 @@ layout pages
   page-setup 17 21 15 19 1 1 cm
 endlayout
 
+layout marks
+  copy common
+  searchable-names off
+  station-bookmarks [entrances continuations]
+  layers off
+endlayout
+
 select m1@cave_1
 select m2@cave_1
 
 export map -projection plan -layout common -o map.pdf
 export atlas -projection plan -layout pages -o atlas.pdf
+export map -projection plan -layout marks -o bookmarks.pdf
+export atlas -projection plan -layout pages -layout-station-bookmarks all -o bookmarks-atlas.pdf

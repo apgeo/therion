@@ -105,6 +105,7 @@ enum {
   TT_LAYOUT_SMOOTH_SHADING = 2058,
   TT_LAYOUT_GEOSPATIAL = 2059,
   TT_LAYOUT_SEARCHABLE_NAMES = 2060,
+  TT_LAYOUT_STATION_BOOKMARKS = 2061,
 };
 
 
@@ -529,6 +530,7 @@ static const thstok thtt_layout_opt[] = {
   {"size", TT_LAYOUT_SIZE},
   {"sketches", TT_LAYOUT_SKETCHES},
   {"smooth-shading",TT_LAYOUT_SMOOTH_SHADING},
+  {"station-bookmarks",TT_LAYOUT_STATION_BOOKMARKS},
   {"statistics",TT_LAYOUT_MAP_ITEM},
   {"surface",TT_LAYOUT_SURFACE},
   {"surface-opacity",TT_LAYOUT_SURFACE_OPACITY},
@@ -601,6 +603,8 @@ class thlayout : public thdataobject {
   bool titlep, transparency, layers, geospatial, pgsnum, lock, excl_pages, page_grid,
     map_header_bg, sketches, color_labels, searchable_names;
 
+  unsigned station_bookmarks;  ///< Groups of PDF bookmarks.
+
   int explo_lens, topo_lens, carto_lens, copy_lens;
 		
 	thlocale units;
@@ -621,7 +625,7 @@ class thlayout : public thdataobject {
     def_surface_opacity, def_units, def_grid_coords, def_color_labels,
     def_font_setup, def_min_symbol_scale, def_color_model, def_carto_lens, def_copy_lens,
 	def_color_profile_rgb, def_color_profile_cmyk, def_color_profile_gray, def_smooth_shading,
-    def_searchable_names;
+    def_searchable_names, def_station_bookmarks;
     
   
   /**

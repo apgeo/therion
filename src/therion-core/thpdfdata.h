@@ -115,6 +115,7 @@ struct layout {
   bool  excl_pages,title_pages,page_numbering,
         transparency,map_grid,OCG,map_header_bg,colored_text,transparent_map_bg,geospatial,
         searchable_names = false;
+  unsigned station_bookmarks = TT_PDFBOOKMARK_NONE;
   double hsize,vsize,overlap,
         hgridsize = 0.0, vgridsize = 0.0,
         hgridorigin, vgridorigin, gridrot = 0.0,

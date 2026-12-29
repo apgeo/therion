@@ -246,6 +246,9 @@ thlayout::thlayout()
   this->def_searchable_names = 0;
   this->searchable_names = false;
 
+  this->def_station_bookmarks = 0;
+  this->station_bookmarks = TT_PDFBOOKMARK_NONE;
+
   this->def_grid = 0;
   this->grid = TT_LAYOUT_GRID_OFF;
   
@@ -397,6 +400,31 @@ void thlayout_parse_rotate(double & rotate, char * rotstr) {
     default:
       throw thexception(std::format("invalid rotate specification -- {}", rotstr));
   }
+}
+
+static const thstok thlayout_station_bookmarks[] = {
+  {"all", TT_PDFBOOKMARK_ALL},
+  {"comments", TT_PDFBOOKMARK_COMMENTS},
+  {"continuations", TT_PDFBOOKMARK_CONTINUATIONS},
+  {"entrances", TT_PDFBOOKMARK_ENTRANCES},
+  {"off", TT_PDFBOOKMARK_NONE},
+  {nullptr, -1},
+};
+
+void thlayout_parse_station_bookmarks(unsigned & bookmarks, const char * str) {
+  thsplit_words(&(thdb.mbuff_tmp), str);
+  const int nargs = thdb.mbuff_tmp.get_size();
+  char ** args = thdb.mbuff_tmp.get_buffer();
+  if (nargs == 0)
+    throw thexception("missing station-bookmarks type");
+  unsigned res = TT_PDFBOOKMARK_NONE;
+  for (int i = 0; i < nargs; i++) {
+    const int sv = thmatch_token(args[i], thlayout_station_bookmarks);
+    if ((sv == -1) || ((sv == TT_PDFBOOKMARK_NONE) && (nargs > 1)))
+      throw thexception(std::format("invalid station-bookmarks type -- {}", args[i]));
+    res |= static_cast<unsigned>(sv);
+  }
+  bookmarks = res;
 }
 
 enum {
@@ -912,6 +940,11 @@ void thlayout::set(thcmd_option_desc cod, char ** args, int argenc, unsigned lon
       this->def_searchable_names = 2;
       break;
 
+    case TT_LAYOUT_STATION_BOOKMARKS:
+      thlayout_parse_station_bookmarks(this->station_bookmarks, args[0]);
+      this->def_station_bookmarks = 2;
+      break;
+
     case TT_LAYOUT_MAP_HEADER_BG:
       sv = thmatch_token(args[0],thtt_bool);
       if (sv == TT_UNKNOWN_BOOL)
@@ -1288,6 +1321,9 @@ void thlayout::self_print_library(std::ostream& out) {
 
   std::print(out, "\tplayout->def_searchable_names = {};\n", this->def_searchable_names);
   std::print(out, "\tplayout->searchable_names = {};\n",(this->searchable_names ? "true" : "false"));
+
+  std::print(out, "\tplayout->def_station_bookmarks = {};\n", this->def_station_bookmarks);
+  std::print(out, "\tplayout->station_bookmarks = {};\n", this->station_bookmarks);
 
   std::print(out, "\tplayout->def_map_header_bg = {};\n", this->def_map_header_bg);
   std::print(out, "\tplayout->map_header_bg = {};\n",(this->map_header_bg ? "true" : "false"));
@@ -2065,6 +2101,10 @@ void thlayout::process_copy() {
         this->searchable_names = srcl->searchable_names;
       endcopy
 
+      begcopy(def_station_bookmarks)
+        this->station_bookmarks = srcl->station_bookmarks;
+      endcopy
+
       begcopy(def_map_header_bg)
         this->map_header_bg = srcl->map_header_bg;
       endcopy
@@ -2121,6 +2161,7 @@ void thlayout::set_thpdf_layout(thdb2dprj * /*prj*/, double /*x_scale*/, double 
   LAYOUT.OCG = this->layers;
   LAYOUT.geospatial = this->geospatial;
   LAYOUT.searchable_names = this->searchable_names;
+  LAYOUT.station_bookmarks = this->station_bookmarks;
   LAYOUT.map_header_bg = this->map_header_bg;
   LAYOUT.transparent_map_bg = (this->color_map_bg.A < 1.0);
   //TODO

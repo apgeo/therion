@@ -333,6 +333,8 @@ void thlibrary_init_layouts()
 	playout->geospatial = true;
 	playout->def_searchable_names = 0;
 	playout->searchable_names = false;
+	playout->def_station_bookmarks = 0;
+	playout->station_bookmarks = 0;
 	playout->def_map_header_bg = 0;
 	playout->map_header_bg = false;
 	playout->def_opacity = 0;
@@ -503,6 +505,8 @@ void thlibrary_init_layouts()
 	playout->geospatial = true;
 	playout->def_searchable_names = 0;
 	playout->searchable_names = false;
+	playout->def_station_bookmarks = 0;
+	playout->station_bookmarks = 0;
 	playout->def_map_header_bg = 0;
 	playout->map_header_bg = false;
 	playout->def_opacity = 0;

@@ -1286,7 +1286,7 @@ void icc_check_file(std::string fname, std::string type) {
 // find out on which pages the named places are
 void collect_names() {
   PDFNAMES = {};
-  if (!LAYOUT.searchable_names) return;
+  if (!LAYOUT.searchable_names && LAYOUT.station_bookmarks == TT_PDFBOOKMARK_NONE) return;
 
   const auto add_scraps = [](const std::map<int,std::set<std::string>> & levels) {
     for (const auto & K : SCRAPLIST) {
@@ -1795,6 +1795,8 @@ R"(\pdfcompresslevel=9%
       PAGEDEF << "}\n" << "\\pdfpageresources\\expandafter{\\thpdfpageres}\n";
     }
   }
+
+  PDFNAMES.write_bookmarks(PAGE, LAYOUT.lang);
 
   PDFRES.close();
   PAGEDEF.close();

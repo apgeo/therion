@@ -1534,8 +1534,9 @@ if (ENC_NEW.NFSS==0) {
 
    
   std::optional<thpdfnames_collector> names;
-  if ((this->format == TT_EXPMAP_FMT_PDF) && this->layout->searchable_names)
-    names.emplace();
+  if ((this->format == TT_EXPMAP_FMT_PDF) &&
+      (this->layout->searchable_names || (this->layout->station_bookmarks != TT_PDFBOOKMARK_NONE)))
+    names.emplace(this->layout.get());
 
   fprintf(plf,"%%SCRAP = (\n");
   while (cmap != NULL) {
